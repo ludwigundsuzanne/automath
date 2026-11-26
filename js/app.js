@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const G = window.AMGen;
+  const F = window.AMFiches || { FICHE2: {}, recallCards: () => [] };
   const $ = id => document.getElementById(id);
   const KEY = 'automath.v2';
   const EXAM = new Date(2026, 11, 4);
@@ -29,7 +30,8 @@
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const S = Object.assign({ stats: {}, chaps: {}, auto: {}, cards: [], streak: null, session: null, prac: null, history: {}, lastNotion: null, total: 0, errs: [] }, load(KEY) || {});
   if (!Array.isArray(S.errs)) S.errs = [];
-  S.prefs = Object.assign({ len: 20 }, S.prefs);
+  S.prefs = Object.assign({ len: 20, chrono: false }, S.prefs);
+  for (const k of ['read', 'recall', 'valid']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
   if (!Array.isArray(S.exams)) S.exams = [];
   S.sprints = Object.assign({ best: 0, hist: [] }, S.sprints);
   if (!S.streak) {
@@ -192,18 +194,28 @@
   function newDaily(kind) {
     const blocks = planBlocks().map(p => {
       if (p.id === 'warm') return { ...p, items: warmItems(p.n) };
-      if (p.id === 'rev') return { ...p, items: dueNotions().slice(0, p.n).map(genFor) };
-      if (p.id === 'notion') return { ...p, intro: true, items: series(p.chap, p.n) };
+      if (p.id === 'rev') return { ...p, timed: chronoOn(), items: dueNotions().slice(0, p.n).map(genFor) };
+      if (p.id === 'notion') return { ...p, intro: true, timed: chronoOn(), items: series(p.chap, p.n) };
       return { ...p, timed: DEFI_SEC, items: mixed(p.n) };
     });
     blocks.forEach(b => { b.i = 0; b.res = []; });
     return { date: dayKey(), kind, blocks, b: 0, startEst: estimate(), done: false, mastered: [] };
   }
+  // chrono par question (réglage) : le temps visé de la notion, 45, 70 ou 90 s selon sa difficulté
+  const chronoOn = () => (S.prefs.chrono ? true : undefined);
+  const limitOf = (blk, q) => (blk.timed === true ? target(q.type) : blk.timed);
   const newPractice = ch => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estimate(), done: false, mastered: [],
-    blocks: [{ id: 'prac', title: chapOf(ch).name, chap: ch, items: series(ch, 10), i: 0, res: [] }] });
+    blocks: [{ id: 'prac', title: chapOf(ch).name, chap: ch, timed: chronoOn(), items: series(ch, 10), i: 0, res: [] }] });
+  // validation d'un chapitre : 5 questions de plus en plus dures, chacune dans son temps ; 4 justes dans les temps pour valider
+  function newValid(ch) {
+    const items = []; let prev = null;
+    for (const d of [1, 2, 2, 3, 3]) { const t = pickType(ch, prev, true); prev = t; items.push(G.gen(t, d)); }
+    return { date: dayKey(), kind: 'prac', valid: ch, b: 0, startEst: estimate(), done: false, mastered: [],
+      blocks: [{ id: 'valid', title: `Validation · ${chapOf(ch).name}`, chap: ch, timed: true, items, i: 0, res: [] }] };
+  }
   // entraînement ciblé sur une notion (depuis les priorités) : 6 questions de difficulté croissante
   const newFocus = t => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estimate(), done: false, mastered: [],
-    blocks: [{ id: 'prac', title: G.TYPES[t].label, chap: G.TYPES[t].chap, items: [1, 1, 2, 2, 3, 3].map(d => G.gen(t, Math.max(d, diffFor(t) - 1))), i: 0, res: [] }] });
+    blocks: [{ id: 'prac', title: G.TYPES[t].label, chap: G.TYPES[t].chap, timed: chronoOn(), items: [1, 1, 2, 2, 3, 3].map(d => G.gen(t, Math.max(d, diffFor(t) - 1))), i: 0, res: [] }] });
 
   const blockName = b => (b.id === 'notion' ? 'Notion du jour' : b.title);
   const nOf = b => (b.items ? b.items.length : b.n);
@@ -321,7 +333,7 @@
 
   function renderIntro(s, blk, el) {
     const c = chapOf(blk.chap);
-    el.innerHTML = topBar(s, 'Fiche méthode') + `<div class="box fiche"><p class="eyebrow">Fiches ${c.fiches} de ton manuel</p><h2 class="t">${c.name}</h2>${G.FICHES[c.id]}</div>
+    el.innerHTML = topBar(s, 'Fiche méthode') + `<div class="box fiche"><p class="eyebrow">Fiches ${c.fiches} de ton manuel</p><h2 class="t">${c.name}</h2>${F.FICHE2[c.id] ? essHtml(F.FICHE2[c.id]) : G.FICHES[c.id]}</div>
       <button class="big-btn" id="r-go">C'est parti : ${blk.items.length} questions</button>`;
     $('r-go').onclick = () => { blk.introDone = true; save(); renderRun(); };
   }
@@ -353,10 +365,10 @@
     }
     const opts = q.choices.map((c, i) => `<button class="opt" data-i="${i}"><span class="l">${LET[i]}</span><span class="v">${c.h}</span></button>`).join('');
     el.innerHTML = `<div class="runq">${head}${qbox}
-      ${blk.timed ? '<p class="nudge" id="r-nudge" hidden>Temps écoulé : réponds quand même, au hasard s\'il le faut. Une réponse ne coûte rien.</p>' : ''}
+      ${blk.timed ? `<p class="nudge" id="r-nudge" hidden>Temps écoulé${blk.id === 'valid' ? ' : cette réponse ne comptera pas pour la validation' : ''}. Réponds quand même, au hasard s'il le faut : au TAGE MAGE, une réponse ne coûte rien.</p>` : ''}
       <div class="opts" id="r-opts">${opts}</div><p class="kbd-note">Clavier : touches A à E (ou 1 à 5) pour répondre, Entrée pour continuer, Échap pour quitter.</p></div>`;
     $('r-opts').onclick = e => { const b = e.target.closest('.opt'); if (b) choose(+b.dataset.i); };
-    startClock(blk);
+    startClock(blk, q);
   }
   function answerPills(q, a) {
     const r = q.choices[q.ans];
@@ -374,17 +386,18 @@
       more.forEach(n => det.appendChild(n)); exs.appendChild(det);
     });
   }
-  function startClock(blk) {
+  function startClock(blk, q) {
     t0 = performance.now();
+    const lim = q ? limitOf(blk, q) : blk.timed;
     const tick = () => {
       const el = $('r-clock'); if (!el) return;
       const sec = (performance.now() - t0) / 1000;
-      if (blk.timed) {
-        const left = Math.max(0, blk.timed - sec);
+      if (lim) {
+        const left = Math.max(0, lim - sec);
         const l = Math.ceil(left);
         el.textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`;
         el.classList.toggle('late', left <= 10);
-        const bar = $('r-timer'); if (bar) { bar.firstChild.style.width = `${left / blk.timed * 100}%`; bar.classList.toggle('low', left <= 10); }
+        const bar = $('r-timer'); if (bar) { bar.firstChild.style.width = `${left / lim * 100}%`; bar.classList.toggle('low', left <= 10); }
         if (left <= 0) { const n = $('r-nudge'); if (n) n.hidden = false; }
       } else {
         const t = Math.floor(sec); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -420,10 +433,10 @@
     buzz(ok);
     const m = recordQ(q, ok, ms, ok ? null : why ? why[0] : '?');
     if (m) (s.mastered ||= []).push(q.type);
-    blk.res.push({ ok, ms, type: q.type });
+    blk.res.push({ ok, ms, type: q.type, inTime: !blk.timed || ms <= limitOf(blk, q) * 1000 });
     // ratée : une question similaire (même notion, nouveaux nombres) revient 3 questions plus tard, une fois par bloc
     let retry = false;
-    if (!ok && !blk.timed && !(blk.retried ||= []).includes(q.type)) {
+    if (!ok && !(blk.timed && blk.id !== 'prac') && !(blk.retried ||= []).includes(q.type)) {
       blk.retried.push(q.type);
       blk.items.splice(Math.min(blk.i + 4, blk.items.length), 0, { ...G.gen(q.type, Math.max(1, diffFor(q.type))), retry: true });
       retry = true;
@@ -486,6 +499,11 @@
   }
   function finish(s) {
     s.done = true; s.endEst = estimate();
+    if (s.valid) {
+      const res = s.blocks[0].res, good = res.filter(r => r.ok && r.inTime).length;
+      s.validOk = good; s.passed = good >= 4;
+      if (s.passed) S.valid[s.valid] = { d: dayKey(), ok: good };
+    }
     if (s.kind === 'daily') { completeDay(); const n = s.blocks.find(b => b.id === 'notion'); if (n) S.lastNotion = n.chap; }
     S.history[dayKey()] = s.endEst;
     save(); renderRun(); window.scrollTo(0, 0);
@@ -498,12 +516,16 @@
     const mast = [...new Set(s.mastered || [])];
     const rows = s.blocks.map(b => `<tr><td>${blockName(b)}${b.id === 'notion' ? ` · ${b.title}` : ''}</td><td class="num">${b.res.filter(r => r.ok).length}/${b.res.length}</td></tr>`).join('');
     el.innerHTML = `
-      <div class="box center"><span class="big-check">${ICON.check}</span><h2 class="t">${prac ? 'Entraînement terminé' : 'Séance terminée'}</h2>
+      ${s.valid ? `<div class="box center valid-${s.passed ? 'ok' : 'ko'}"><span class="big-check">${s.passed ? ICON.check : ICON.x}</span>
+        <h2 class="t">${s.passed ? 'Chapitre validé' : 'Pas encore validé'}</h2>
+        <p class="sub">${s.validOk} sur 5 justes dans les temps${s.passed ? '. Bravo : ce chapitre est acquis, il reviendra dans tes révisions pour le rester.' : ' (il en faut 4). Retravaille les notions ratées, puis retente.'}</p></div>` : ''}
+      <div class="box center"${s.valid ? ' hidden' : ''}><span class="big-check">${ICON.check}</span><h2 class="t">${prac ? 'Entraînement terminé' : 'Séance terminée'}</h2>
         ${s.kind === 'daily' ? `<p class="sub">${ICON.flame} ${plural(k, 'jour')} d'affilée${k >= (S.streak.best || 0) && k > 1 ? ' · record' : ''}</p>` : ''}</div>
       <div class="stat-row">
         <div class="stat"><small>Justes</small><b>${ok}/${all.length}</b></div>
         <div class="stat"><small>Note estimée</small><b>${s.endEst}${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : '−'}${Math.abs(delta)}</span>` : ''}</b></div>
         ${avgT !== null ? `<div class="stat"><small>Temps moyen</small><b>${avgT} s</b></div>` : ''}
+        ${s.blocks.some(b => b.timed && b.id !== 'defi') ? `<div class="stat"><small>Dans les temps</small><b>${qcm.filter(r => r.ok && r.inTime).length}/${qcm.length}</b></div>` : ''}
       </div>
       ${mast.length ? `<div class="box mastered"><p class="eyebrow">Notions maîtrisées aujourd'hui</p>${mast.map(t => `<p>${ICON.check}${G.TYPES[t].label}</p>`).join('')}</div>` : ''}
       <div class="box"><table class="tbl">${rows}</table></div>
@@ -765,7 +787,8 @@
   const FREQ = ['', 'Rare', 'Peu fréquent', 'Assez fréquent', 'Fréquent', 'Très fréquent'];
   const chapStatus = c => {
     const m = chapMastery(c.id), n = chapCount(c.id), ts = G.typesOf(c.id), ok = ts.filter(t => (S.sr[t] || {}).box >= 4).length;
-    return { m, n, ok, total: ts.length, text: n === 0 ? 'Pas encore travaillé' : m === null ? `Encore ${5 - n} question${5 - n > 1 ? 's' : ''} pour évaluer` : `Maîtrise ${Math.round(m * 100)} % · ${ok}/${ts.length} notions` };
+    const base = n === 0 ? 'Pas encore travaillé' : m === null ? `Encore ${5 - n} question${5 - n > 1 ? 's' : ''} pour évaluer` : `Maîtrise ${Math.round(m * 100)} % · ${ok}/${ts.length} notions`;
+    return { m, n, ok, total: ts.length, text: (S.valid[c.id] ? 'Validé · ' : '') + base };
   };
   function renderChap() {
     const el = $('scr-chap'), later = G.CHAPTERS.filter(c => !c.ready);
@@ -782,26 +805,125 @@
   // page d'un chapitre : fiche, entraînement, notions une par une, astuces
   let curChap = null;
   function openChapter(id) { curChap = id; go('chapter', 'chap'); }
+  // ---------- Parcours d'un chapitre : comprendre (fiche), retenir (réciter), valider (mini-test chronométré) ----------
+  const recallOk = id => { const cs = F.recallCards(id), r = S.recall[id] || {}; return cs.length > 0 && cs.every(c => r[c.id] && r[c.id].k); };
+  function nextStep(c) {
+    const f = F.FICHE2[c.id], ts = G.typesOf(c.id);
+    if (f && !S.read[c.id]) return { t: 'Lire la fiche', s: `La méthode en ${f.time}, avec un schéma et un exemple pas à pas`, go: () => openFiche(c.id) };
+    if (f && !recallOk(c.id)) return { t: 'Réciter les formules', s: `${F.recallCards(c.id).length} cartes à retrouver de tête`, go: () => startRecall(c.id) };
+    const weak = ts.filter(t => S.sr[t] && S.sr[t].box <= 1 && (S.stats[t] || []).length).sort((a, b) => recentErrors(b, 5) - recentErrors(a, 5))[0];
+    if (weak) return { t: `Retravailler : ${G.TYPES[weak].label}`, s: '6 questions ciblées, de plus en plus dures', go: () => startFocus(weak) };
+    const fresh = ts.find(t => !(S.stats[t] || []).length);
+    if (fresh) return { t: `Découvrir : ${G.TYPES[fresh].label}`, s: '6 questions ciblées, de plus en plus dures', go: () => startFocus(fresh) };
+    if (!S.valid[c.id]) return { t: 'Valider le chapitre', s: '5 questions chronométrées · 4 justes dans les temps', go: () => startValid(c.id) };
+    return { t: 'S\'entraîner', s: '10 questions du chapitre, pour garder le niveau', go: () => startPractice(c.id) };
+  }
   function renderChapter() {
     const c = curChap && chapOf(curChap);
     if (!c) { go('chap'); return; }
-    const st = chapStatus(c), tips = G.TIPS.filter(t => t.chap === c.id);
+    const st = chapStatus(c), tips = G.TIPS.filter(t => t.chap === c.id), f = F.FICHE2[c.id], nx = nextStep(c);
     const notions = G.typesOf(c.id).map(t => {
       const s = S.sr[t], [k, l] = NOTION_STATUS(s ? s.box : undefined), last = (S.stats[t] || []).slice(-10);
-      const info = last.length ? `${Math.round(100 * last.filter(r => r[0]).length / last.length)} % de réussite · ${Math.round(avg(last.map(r => r[1])))} s en moyenne` : 'Jamais travaillée';
+      const info = last.length ? `${Math.round(100 * last.filter(r => r[0]).length / last.length)} % de réussite · ${Math.round(avg(last.map(r => r[1])))} s en moyenne (objectif ${target(t)} s)` : `Jamais travaillée · objectif ${target(t)} s`;
       return `<button class="nrow" data-focus="${t}"><span class="nrow-t"><b>${G.TYPES[t].label}</b><small>${info}</small></span><span class="pill ${k}">${l}</span>${ICON.chev}</button>`;
     }).join('');
+    const vd = S.valid[c.id];
+    const steps = [
+      ...(f ? [['Comprendre', S.read[c.id] ? 'Fiche lue' : 'Lire la fiche', !!S.read[c.id]], ['Retenir', recallOk(c.id) ? 'Formules sues' : 'Réciter les formules', recallOk(c.id)]] : []),
+      ['Valider', vd ? `Validé le ${vd.d.slice(8)}/${vd.d.slice(5, 7)} · ${vd.ok}/5` : '4 justes sur 5 dans les temps', !!vd],
+    ];
     $('scr-chapter').innerHTML = `<button class="ghost-btn back-btn" id="c-back">${ICON.back}Chapitres</button>
       <div class="box chead"><p class="rl-k">${FREQ[c.freq]} au TAGE MAGE · fiches ${c.fiches}</p><h2 class="t">${c.name}</h2>
         <div class="mbar"><div style="width:${Math.round((st.m ?? 0) * 100)}%"></div></div><p class="sub small">${st.text}</p>
-        <button class="big-btn" id="c-prac">S'entraîner · 10 questions</button></div>
-      <button class="row-link" id="c-fiche"><span class="rl-t">Fiche de cours</span><span class="rl-s">La méthode et des exemples résolus, à lire avant de t'entraîner</span>${ICON.chev}</button>
+        <ol class="parc">${steps.map(([t, s, done], i) => `<li class="${done ? 'done' : ''}"><span class="ic">${done ? ICON.check : i + 1}</span><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ol>
+        <button class="go" id="c-next"><small>Prochaine étape</small>${nx.t}</button><p class="sub small center">${nx.s}</p>
+        <div class="acts"><button class="btn2" id="c-fiche">Fiche</button>${f ? '<button class="btn2" id="c-recall">Réciter</button>' : ''}<button class="btn2" id="c-prac">10 questions</button><button class="btn2" id="c-valid">Valider</button></div>
+        <label class="tgl"><input type="checkbox" id="c-chrono"${S.prefs.chrono ? ' checked' : ''}><span class="tgl-s" aria-hidden="true"></span><span><b>Chrono par question</b><small>45, 70 ou 90 s selon la difficulté, pour t'entraîner sous pression</small></span></label></div>
       <div class="box"><p class="eyebrow">Notions</p><p class="sub small">Touche une notion pour 6 questions ciblées, de plus en plus dures.</p><div class="nlist">${notions}</div></div>
       ${tips.length ? `<p class="eyebrow tip-group">Astuces du chapitre</p>${tips.map(tipCard).join('')}` : ''}`;
     $('c-back').onclick = () => go('chap');
+    $('c-next').onclick = nx.go;
     $('c-prac').onclick = () => startPractice(c.id);
+    $('c-valid').onclick = () => startValid(c.id);
     $('c-fiche').onclick = () => openFiche(c.id);
+    if ($('c-recall')) $('c-recall').onclick = () => startRecall(c.id);
+    $('c-chrono').onchange = e => { S.prefs.chrono = e.target.checked; save(); };
     $('scr-chapter').querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
+  }
+  function startValid(id) { curChap = id; S.prac = { ...newValid(id), from: 'chapter' }; save(); runRef = 'prac'; go('run'); }
+
+  // ---------- Fiche visuelle ----------
+  const essHtml = f => `<div class="fcards">${f.ess.map(e => `<div class="fcard"><p class="fc-t">${e.t}</p><div class="fc-f">${e.f}</div><p class="fc-ex">${e.ex}</p></div>`).join('')}</div>`;
+  function ficheHtml(id) {
+    const f = F.FICHE2[id];
+    return `<section class="fsec"><h3 class="fh"><span>1</span>L'essentiel</h3>${essHtml(f)}</section>
+      <section class="fsec"><h3 class="fh"><span>2</span>En image</h3><div class="box fig">${f.svg}<p class="sub small">${f.cap}</p></div></section>
+      <section class="fsec"><h3 class="fh"><span>3</span>Reconnaître la question</h3><div class="box rq">${f.rec.map(([a, b]) => `<div class="rq-row"><span class="rq-if">${a}</span><span class="rq-then">${b}</span></div>`).join('')}</div></section>
+      <section class="fsec"><h3 class="fh"><span>4</span>Les pièges</h3>${f.traps.map(([bad, good]) => `<div class="trapc"><p class="tr-bad">${ICON.x}<span>${bad}</span></p><p class="tr-good">${ICON.check}<span>${good}</span></p></div>`).join('')}</section>
+      <section class="fsec"><h3 class="fh"><span>5</span>Exemple pas à pas</h3><div class="box wex"><p class="wex-q">${f.ex.q}</p><p class="sub small">Cherche d'abord de tête, puis dévoile une étape à la fois.</p>
+        <ol class="wex-steps" id="wx">${f.ex.steps.map(s => `<li hidden>${s}</li>`).join('')}<li class="wex-a" hidden>Réponse : <b>${f.ex.a}</b></li></ol>
+        <button class="btn1 wide-btn" id="wx-next">Voir la 1re étape</button></div></section>`;
+  }
+  function openFiche(id) {
+    const c = chapOf(id), f = F.FICHE2[id];
+    curChap = id;
+    if (f) { S.read[id] = S.read[id] || dayKey(); save(); }
+    $('scr-fiche').innerHTML = `<button class="ghost-btn back-btn" id="f-back">${ICON.back}${c.name}</button>
+      ${f ? `<div class="fhead"><p class="rl-k">Fiches ${c.fiches} de ton manuel · ${f.time} de lecture</p><h2 class="t">${c.name}</h2></div>${ficheHtml(id)}
+        <div class="acts f-acts"><button class="btn2" id="f-recall">Réciter les formules</button><button class="btn1" id="f-prac">S'entraîner</button></div>`
+      : `<div class="box fiche"><p class="eyebrow">Fiches ${c.fiches} de ton manuel</p><h2 class="t">${c.name}</h2>${G.FICHES[id]}</div>
+        <button class="big-btn" id="f-prac">S'entraîner : 10 questions</button>`}`;
+    go('fiche', 'chap');
+    $('f-back').onclick = () => go('chapter');
+    $('f-prac').onclick = () => startPractice(id);
+    if (f) {
+      $('f-recall').onclick = () => startRecall(id);
+      const lis = [...$('wx').children]; let shown = 0;
+      $('wx-next').onclick = () => {
+        lis[shown].hidden = false; shown++;
+        const b = $('wx-next');
+        if (shown >= lis.length) b.remove();
+        else b.textContent = shown === lis.length - 1 ? 'Voir la réponse' : `Étape suivante (${shown + 1}/${lis.length - 1})`;
+      };
+    }
+  }
+
+  // ---------- Réciter : la fiche cachée, on retrouve chaque formule de tête ----------
+  let recall = null;
+  function startRecall(id) {
+    const r = S.recall[id] || {}, cards = F.recallCards(id);
+    const order = shuffle(cards.slice()).sort((a, b) => (r[a.id] ? (r[a.id].k ? 2 : 0) : 1) - (r[b.id] ? (r[b.id].k ? 2 : 0) : 1));
+    recall = { id, cards: order, i: 0, ok: 0, shown: false };
+    curChap = id;
+    go('fiche', 'chap');
+    $('hdr').hidden = true; document.body.classList.add('focus');
+    renderRecall();
+  }
+  function renderRecall() {
+    const v = recall, el = $('scr-fiche');
+    window.scrollTo(0, 0);
+    if (v.i >= v.cards.length) {
+      const all = recallOk(v.id);
+      el.innerHTML = `<div class="runq"><div class="box center"><span class="big-check">${ICON.check}</span><h2 class="t">${v.ok} sur ${v.cards.length} de tête</h2>
+        <p class="sub">${all ? 'Toutes les formules sont sues. Prochaine étape : t\'exercer, puis valider le chapitre.' : 'Celles à revoir passeront en premier la prochaine fois. Relis-les sur la fiche.'}</p></div>
+        <button class="big-btn" id="rc-end">Terminer</button></div>`;
+      $('rc-end').onclick = () => { recall = null; go('chapter'); };
+      return;
+    }
+    const c = v.cards[v.i];
+    el.innerHTML = `<div class="runq"><div class="run-top"><button class="icon-btn" id="rc-quit" aria-label="Arrêter">${ICON.x}</button><span class="sub">Carte ${v.i + 1} sur ${v.cards.length}</span></div>
+      <div class="box flash"><p class="rl-k">${chapOf(v.id).name}</p><h2 class="t">${c.q}</h2>
+        ${v.shown ? `<div class="fc-f">${c.a}</div>${c.ex ? `<p class="fc-ex">${c.ex}</p>` : ''}` : '<p class="sub">Dis la réponse à voix haute ou écris-la, puis vérifie.</p>'}</div>
+      ${v.shown ? '<div class="acts flash-acts"><button class="btn2" id="rc-ko">À revoir</button><button class="btn1" id="rc-ok">Je savais</button></div>'
+        : '<button class="big-btn flash-acts" id="rc-show">Voir la réponse</button>'}</div>`;
+    $('rc-quit').onclick = () => { recall = null; go('chapter'); };
+    if (!v.shown) { $('rc-show').onclick = () => { v.shown = true; renderRecall(); }; return; }
+    const mark = ok => {
+      (S.recall[v.id] ||= {})[c.id] = { k: ok, last: dayKey() };
+      save(); buzz(ok); v.ok += ok ? 1 : 0; v.i++; v.shown = false; renderRecall();
+    };
+    $('rc-ok').onclick = () => mark(true);
+    $('rc-ko').onclick = () => mark(false);
   }
   // ---------- Réflexes : le par-cœur (carrés, cubes, tables, alphabet), le sprint et les astuces ----------
   const REFL = [['sq', 'Carrés', 'de 1 à 25, dans les deux sens'], ['cu', 'Cubes', 'de 1 à 20, dans les deux sens'], ['tb', 'Tables', 'de 2 à 9'], ['ab', 'Alphabet', 'A = 1 … Z = 26'],
@@ -825,16 +947,6 @@
     el.innerHTML = `<button class="ghost-btn back-btn" id="tp-back">${ICON.back}Réflexes</button><div><h2 class="t">Astuces</h2></div>`;
     renderTips(el);
     $('tp-back').onclick = () => go('refl');
-  }
-  function openFiche(id) {
-    const c = chapOf(id);
-    curChap = id;
-    $('scr-fiche').innerHTML = `<button class="ghost-btn back-btn" id="f-back">${ICON.back}${c.name}</button>
-      <div class="box fiche"><p class="eyebrow">Fiches ${c.fiches} de ton manuel</p><h2 class="t">${c.name}</h2>${G.FICHES[id]}</div>
-      <button class="big-btn" id="f-prac">S'entraîner : 10 questions</button>`;
-    go('fiche', 'chap');
-    $('f-back').onclick = () => go('chapter');
-    $('f-prac').onclick = () => startPractice(id);
   }
   function startPractice(id) { curChap = id; S.prac = { ...newPractice(id), from: 'chapter' }; save(); runRef = 'prac'; go('run'); }
 

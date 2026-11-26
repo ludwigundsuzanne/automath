@@ -586,3 +586,5 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 .help-row em { font-style: normal; font-weight: 700; color: var(--ink); }
 .tip-row { background: var(--accent-soft); border-radius: 12px; padding: 12px; }
 @media (min-width: 1000px) { .fnav { margin: 0; padding: 8px 0; } }
+.fsvg .s-diag { stroke: var(--accent); stroke-width: 3; }
+.fsvg .s-sm { font-size: 10px; font-weight: 700; }

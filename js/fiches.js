@@ -160,6 +160,335 @@
         a: 'À 12 h',
       },
     },
+
+    moy: {
+      time: '4 min',
+      ess: [
+        { t: 'Moyenne et somme : les deux sens', f: 'moyenne = somme ÷ nombre<br>somme = moyenne × nombre', ex: '5 notes de moyenne 12 → somme 60' },
+        { t: 'Fusionner deux groupes : additionne les sommes', f: '(n₁ × m₁ + n₂ × m₂) ÷ (n₁ + n₂)', ex: '10 élèves à 12 et 30 à 16 → (120 + 480) ÷ 40 = 15' },
+        { t: 'Note nécessaire', f: 'somme visée − somme déjà obtenue', ex: '4 notes de moyenne 11, viser 12 sur 5 → 60 − 44 = 16' },
+        { t: 'Nombres régulièrement espacés', f: 'moyenne = terme du milieu = (premier + dernier) ÷ 2', ex: '5 entiers consécutifs de somme 85 → milieu 17 : de 15 à 19' },
+        { t: 'Méthode des écarts', f: 'moyenne = référence + moyenne des écarts', ex: '98, 103, 101, 102 : écarts à 100 = +4 au total → 100 + 1 = 101' },
+      ],
+      svg: svg(320, 142, `
+        <line class="s-ln" x1="34" y1="70" x2="300" y2="70"/><text class="s-lbl" x="28" y="74">100</text>
+        <rect class="s-hl" x="62" y="70" width="36" height="24"/><text class="s-t" x="80" y="108">98 (−2)</text>
+        <rect class="s-fill" x="122" y="34" width="36" height="36"/><text class="s-t" x="140" y="28">103 (+3)</text>
+        <rect class="s-fill" x="182" y="58" width="36" height="12"/><text class="s-t" x="200" y="52">101 (+1)</text>
+        <rect class="s-fill" x="242" y="46" width="36" height="24"/><text class="s-t" x="260" y="40">102 (+2)</text>
+        <text class="s-t" x="160" y="126">somme des écarts : −2 + 3 + 1 + 2 = +4</text>
+        <text class="s-t s-acc" x="160" y="142">moyenne = 100 + 4 ÷ 4 = 101</text>`, 'Quatre valeurs autour de 100 : écarts moins 2, plus 3, plus 1, plus 2. Somme des écarts plus 4, moyenne 101'),
+      cap: 'Prends une valeur ronde proche des données : il ne reste que de petits écarts à additionner.',
+      rec: [
+        ['« la moyenne de l\'ensemble des deux groupes »', 'Additionne les sommes, divise par l\'effectif total'],
+        ['« quelle note doit-il obtenir pour… »', 'Somme visée − somme déjà obtenue'],
+        ['« nombres consécutifs », « de 2 en 2 »', 'La moyenne est le terme du milieu'],
+        ['« coefficient », « pondérée »', 'Σ (note × coef) ÷ Σ coef'],
+        ['Des valeurs proches (98, 103, 101…)', 'Écarts à une valeur ronde'],
+      ],
+      traps: [
+        ['Moyenne de deux groupes = moyenne des deux moyennes', 'Faux si les effectifs diffèrent : 10 à 12 et 30 à 16 → 15, pas 14'],
+        ['Une 5e note de 15 sur une moyenne de 12 → (12 + 15) ÷ 2', '(4 × 12 + 15) ÷ 5 = 63 ÷ 5 = 12,6'],
+        ['Coefficient 2 : la note compte une fois', 'Elle compte deux fois : (14 × 2 + 8) ÷ 3 = 12'],
+      ],
+      ex: {
+        q: 'Une classe de 25 élèves a 12 de moyenne. Les 10 garçons ont 9 de moyenne. Quelle est la moyenne des filles ?',
+        steps: ['Somme de la classe : 25 × 12 = 300.', 'Somme des garçons : 10 × 9 = 90, donc somme des filles : 300 − 90 = 210.', 'Il y a 25 − 10 = 15 filles : 210 ÷ 15 = 14.'],
+        a: '14',
+      },
+    },
+
+    trav: {
+      time: '4 min',
+      ess: [
+        { t: 'Raisonner en « travail par heure »', f: 'seul en T heures → 1/T de la tâche par heure', ex: 'en 6 h → 1/6 de la tâche par heure' },
+        { t: 'À deux : on additionne les cadences', f: '1/T = 1/T₁ + 1/T₂<br>T = T₁ × T₂ ÷ (T₁ + T₂)', ex: '6 h et 3 h → 18 ÷ 9 = 2 h' },
+        { t: 'Retrouver le temps d\'un seul', f: '1/T₂ = 1/T − 1/T₁', ex: 'ensemble 4 h, A seul 6 h → 1/4 − 1/6 = 1/12 → B : 12 h' },
+        { t: 'Plus de monde, moins de temps', f: 'ouvriers × jours = constante', ex: '6 ouvriers en 10 jours → 15 ouvriers en 60 ÷ 15 = 4 jours' },
+        { t: 'Production = cadence × temps', f: 'mêmes unités de temps partout', ex: '120 pièces/h pendant 2 h 30 → 120 × 2,5 = 300 pièces' },
+      ],
+      svg: svg(320, 106, `
+        <text class="s-t" x="91" y="20">1re heure</text><text class="s-t" x="229" y="20">2e heure</text>
+        <rect class="s-fill" x="22" y="28" width="46" height="34"/><rect class="s-soft" x="68" y="28" width="46" height="34"/><rect class="s-soft" x="114" y="28" width="46" height="34"/>
+        <rect class="s-fill" x="160" y="28" width="46" height="34"/><rect class="s-soft" x="206" y="28" width="46" height="34"/><rect class="s-soft" x="252" y="28" width="46" height="34"/>
+        <rect class="s-frame" x="22" y="28" width="276" height="34"/><line class="s-frame" x1="160" y1="22" x2="160" y2="68"/>
+        <text class="s-t" x="160" y="84">A (foncé) : 1 case par heure · B (clair) : 2 cases par heure</text>
+        <text class="s-t s-acc" x="160" y="102">à deux : 3 cases par heure → 6 ÷ 3 = 2 h</text>`, 'La tâche fait 6 cases. A en remplit 1 par heure, B 2 par heure : à deux, 3 par heure, la tâche est finie en 2 heures'),
+      cap: 'La tâche fait 6 cases. A seul met 6 h (1 case par heure), B seul 3 h (2 cases par heure). Ensemble, 3 cases par heure : 2 h.',
+      rec: [
+        ['« ensemble », « à eux deux »', 'Additionne les fractions de travail par heure'],
+        ['On donne le temps à deux, on demande le temps d\'un seul', 'Soustrais : 1/T − 1/T₁'],
+        ['« si on ajoute des ouvriers »', 'Proportion inverse : ouvriers × jours constant'],
+        ['« un robinet remplit, une fuite vide »', 'Cadence de la fuite en négatif'],
+        ['Vérifier une réponse', 'À deux, c\'est plus rapide que le plus rapide seul'],
+      ],
+      traps: [
+        ['A en 6 h, B en 3 h → ensemble (6 + 3) ÷ 2 = 4,5 h', '1/6 + 1/3 = 1/2 de la tâche par heure → 2 h'],
+        ['Deux fois plus d\'ouvriers → deux fois plus de temps', 'Deux fois moins de temps'],
+        ['Mélanger minutes et heures', 'Convertis tout dans la même unité avant de calculer'],
+      ],
+      ex: {
+        q: 'Un robinet remplit une cuve en 4 h. Une fuite la vide en 12 h. La cuve est vide au départ : en combien de temps se remplit-elle ?',
+        steps: ['Le robinet remplit 1/4 de cuve par heure, la fuite en retire 1/12 par heure.', 'Ensemble : 1/4 − 1/12 = 3/12 − 1/12 = 2/12 = 1/6 de cuve par heure.', 'Il faut donc 6 heures pour la remplir.'],
+        a: '6 h',
+      },
+    },
+
+    conv: {
+      time: '3 min',
+      ess: [
+        { t: 'Heures décimales en minutes', f: 'partie décimale × 60', ex: '2,5 h = 2 h 30 · 0,1 h = 6 min · 0,75 h = 45 min' },
+        { t: 'Fractions d\'heure', f: '1/6 h = 10 min · 1/4 h = 15 min<br>1/3 h = 20 min · 3/4 h = 45 min', ex: '1 h 20 = 4/3 h' },
+        { t: 'Vitesses', f: 'm/s × 3,6 = km/h · km/h ÷ 3,6 = m/s', ex: '20 m/s = 72 km/h · 90 km/h = 25 m/s' },
+        { t: 'Longueurs, aires, volumes', f: 'par cran : longueur × 10 · aire × 100 · volume × 1 000', ex: '1 m² = 10 000 cm² · 1 m³ = 1 000 dm³' },
+        { t: 'Capacités et surfaces agricoles', f: '1 L = 1 dm³ · 1 m³ = 1 000 L · 1 mL = 1 cm³', ex: '1 ha = 10 000 m² · 1 a = 100 m²' },
+      ],
+      svg: svg(320, 100, DEFS + `
+        <rect class="s-box" x="80" y="6" width="40" height="30" rx="6"/><text class="s-big" x="100" y="22">m</text>
+        <rect class="s-box" x="145" y="6" width="40" height="30" rx="6"/><text class="s-big" x="165" y="22">dm</text>
+        <rect class="s-box" x="210" y="6" width="40" height="30" rx="6"/><text class="s-big" x="230" y="22">cm</text>
+        <rect class="s-box" x="275" y="6" width="40" height="30" rx="6"/><text class="s-big" x="295" y="22">mm</text>
+        ${arrow(122, 21, 143, 21)}${arrow(187, 21, 208, 21)}${arrow(252, 21, 273, 21)}
+        <text class="s-lbl2" x="4" y="58">longueur</text><text class="s-t" x="133" y="58">× 10</text><text class="s-t" x="198" y="58">× 10</text><text class="s-t" x="263" y="58">× 10</text>
+        <text class="s-lbl2" x="4" y="78">aire</text><text class="s-t" x="133" y="78">× 100</text><text class="s-t" x="198" y="78">× 100</text><text class="s-t" x="263" y="78">× 100</text>
+        <text class="s-lbl2" x="4" y="98">volume</text><text class="s-t s-acc" x="133" y="98">× 1 000</text><text class="s-t s-acc" x="198" y="98">× 1 000</text><text class="s-t s-acc" x="263" y="98">× 1 000</text>`, 'Mètre, décimètre, centimètre, millimètre : fois 10 par cran pour une longueur, fois 100 pour une aire, fois 1000 pour un volume'),
+      cap: 'Vers une unité plus petite, à chaque cran : × 10 pour une longueur, × 100 pour une aire, × 1 000 pour un volume.',
+      rec: [
+        ['Des heures avec une virgule (2,4 h)', 'Décimale × 60 : 0,4 h = 24 min'],
+        ['Vitesse en m/s, réponses en km/h', '× 3,6'],
+        ['m², cm², ha', 'Facteur 100 par cran'],
+        ['Litres et m³', '1 m³ = 1 000 L, 1 dm³ = 1 L'],
+        ['Additionner 1 h 45 + 2 h 30', 'Heures et minutes à part, puis 60 min = 1 h'],
+      ],
+      traps: [
+        ['1,3 h = 1 h 30', '0,3 × 60 = 18 min → 1 h 18'],
+        ['1 m² = 100 cm²', '1 m² = 100 × 100 = 10 000 cm²'],
+        ['1 h 45 + 2 h 30 = 3 h 75', '75 min = 1 h 15 → 4 h 15'],
+      ],
+      ex: {
+        q: 'Un coureur parcourt 400 m en 1 min 20 s. Quelle est sa vitesse en km/h ?',
+        steps: ['Tout en secondes : 1 min 20 s = 80 s.', 'Vitesse : 400 ÷ 80 = 5 m/s.', 'En km/h : 5 × 3,6 = 18 km/h.'],
+        a: '18 km/h',
+      },
+    },
+
+    salut: {
+      time: '3 min',
+      ess: [
+        { t: 'Chacun salue chacun, une fois', f: 'N × (N − 1) ÷ 2', ex: '10 personnes → 10 × 9 ÷ 2 = 45 poignées de main' },
+        { t: 'Aller-retour, deux bises', f: 'N × (N − 1)', ex: '8 équipes, matchs aller et retour → 8 × 7 = 56 matchs' },
+        { t: 'Tournoi à élimination directe', f: 'N − 1 matchs', ex: '32 joueurs → 31 matchs (un éliminé par match)' },
+        { t: 'Retrouver N', f: 'N × (N − 1) = 2 × total', ex: '66 poignées → N × (N − 1) = 132 = 12 × 11 → 12 personnes' },
+        { t: 'Deux groupes, entre groupes seulement', f: 'n₁ × n₂', ex: 'deux équipes de 11 → 121 poignées' },
+      ],
+      svg: svg(320, 136, `
+        ${[[160, 12], [207.6, 46.5], [189.4, 102.5], [130.6, 102.5], [112.4, 46.5]].flatMap((a, i, p) => p.slice(i + 1).map(b => `<line class="s-ln" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`)).join('')}
+        ${[[160, 12], [207.6, 46.5], [189.4, 102.5], [130.6, 102.5], [112.4, 46.5]].map(([x, y]) => `<circle class="s-dot" cx="${x}" cy="${y}" r="7"/>`).join('')}
+        <text class="s-t s-acc" x="160" y="130">5 personnes : 5 × 4 ÷ 2 = 10 poignées de main</text>`, 'Cinq points reliés deux à deux : dix segments, soit dix poignées de main'),
+      cap: 'Chacun serre 4 mains, mais chaque poignée relie deux personnes : on la compterait deux fois, d\'où le ÷ 2.',
+      rec: [
+        ['« se serrent la main », « trinquent », « lignes entre villes »', 'N × (N − 1) ÷ 2'],
+        ['« aller et retour », « deux bises »', 'N × (N − 1)'],
+        ['« élimination directe »', 'N − 1'],
+        ['On donne le total, on demande N', 'Deux entiers consécutifs dont le produit vaut 2 × total'],
+        ['« chaque joueur d\'une équipe salue chaque joueur de l\'autre »', 'n₁ × n₂'],
+      ],
+      traps: [
+        ['10 personnes → 10 × 9 = 90 poignées', 'Chaque poignée compte deux fois : 45'],
+        ['16 équipes à élimination → 8 matchs', '8 + 4 + 2 + 1 = 15 = 16 − 1'],
+        ['Chacun salue N personnes', 'N − 1 : on ne se salue pas soi-même'],
+      ],
+      ex: {
+        q: 'À une réunion, il y a eu 28 poignées de main, chacun ayant salué tous les autres une fois. Combien de personnes ?',
+        steps: ['N × (N − 1) ÷ 2 = 28, donc N × (N − 1) = 56.', 'Deux entiers consécutifs de produit 56 : 8 × 7.', 'Donc N = 8. Vérification : 8 × 7 ÷ 2 = 28.'],
+        a: '8 personnes',
+      },
+    },
+
+    geo: {
+      time: '6 min',
+      ess: [
+        { t: 'Rectangle', f: 'P = 2 × (L + l) · A = L × l', ex: 'demi-périmètre 14 et aire 48 → 8 et 6' },
+        { t: 'Aires à connaître', f: 'triangle b × h ÷ 2 · trapèze (B + b) × h ÷ 2<br>losange D × d ÷ 2', ex: 'trapèze de bases 10 et 6, hauteur 4 → 16 × 4 ÷ 2 = 32' },
+        { t: 'Angles', f: 'triangle : 180° · polygone à n côtés : 180 × (n − 2)', ex: 'hexagone : 180 × 4 = 720°, soit 120° par angle s\'il est régulier' },
+        { t: 'Pythagore et triplets', f: 'a² + b² = c²<br>3-4-5 · 5-12-13 · 8-15-17', ex: 'côtés 9 et 12 = 3 × (3-4-5) → hypoténuse 15' },
+        { t: 'Cercle et agrandissement', f: 'P = 2πr · A = πr²<br>× k : aires × k², volumes × k³', ex: 'rayon doublé → aire × 4' },
+      ],
+      svg: svg(320, 150, `
+        <rect class="s-box" x="20" y="14" width="160" height="120"/>
+        <line class="s-diag" x1="20" y1="134" x2="180" y2="14"/>
+        <path class="s-ln" d="M168 134V122H180" fill="none"/>
+        <text class="s-t" x="100" y="150">8</text><text class="s-t" x="194" y="78">6</text>
+        <text class="s-t s-acc" x="88" y="66">10</text>
+        <text class="s-t" x="262" y="52">6² + 8²</text><text class="s-t" x="262" y="74">= 36 + 64</text><text class="s-t s-acc" x="262" y="96">= 100 = 10²</text>`, 'Rectangle de 8 sur 6 : sa diagonale mesure 10, car 6 au carré plus 8 au carré égale 100'),
+      cap: 'La diagonale d\'un rectangle est l\'hypoténuse d\'un triangle rectangle : 6-8-10, c\'est le triplet 3-4-5 multiplié par 2.',
+      rec: [
+        ['« diagonale », « distance à vol d\'oiseau »', 'Pythagore : cherche un triplet'],
+        ['« angles proportionnels à 1, 2, 3 »', '180 ÷ (1 + 2 + 3) = 30° par part'],
+        ['« on double les côtés »', 'Aire × 4, volume × 8'],
+        ['Demi-périmètre et aire d\'un rectangle', 'Deux nombres de somme S et de produit P'],
+        ['« polygone régulier », un angle intérieur', '180 × (n − 2) ÷ n'],
+      ],
+      traps: [
+        ['Côtés × 2 → aire × 2', 'Aire × 2² = × 4'],
+        ['Aire d\'un triangle = b × h', 'b × h ÷ 2'],
+        ['Hypoténuse = a + b', 'c² = a² + b²'],
+      ],
+      ex: {
+        q: 'Une pièce de 48 m² a une largeur égale aux 3/4 de sa longueur. Quelle est sa diagonale ?',
+        steps: ['L × 3/4 L = 48, donc L² = 64 : L = 8 m et l = 6 m.', 'Diagonale² = 8² + 6² = 64 + 36 = 100.', 'Diagonale = 10 m (triplet 6-8-10).'],
+        a: '10 m',
+      },
+    },
+
+    proba: {
+      time: '6 min',
+      ess: [
+        { t: 'La définition', f: 'P = cas favorables ÷ cas possibles', ex: 'un dé, un nombre pair → 3/6 = 1/2' },
+        { t: 'Pièces et enfants', f: '2ⁿ cas · exactement k :<br>1-3-3-1 (n = 3) · 1-4-6-4-1 (n = 4)', ex: '3 enfants, exactement 2 filles → 3/8' },
+        { t: 'Deux dés : 36 cas', f: 'somme s : 6 − |s − 7| cas', ex: 'somme 7 → 6/36 = 1/6 · somme 10 → 3/36 = 1/12' },
+        { t: 'Au moins un', f: 'P(au moins un) = 1 − P(aucun)', ex: '3 pièces, au moins un pile → 1 − 1/8 = 7/8' },
+        { t: 'Tirages successifs', f: '« et » → on multiplie<br>sans remise, le dénominateur baisse', ex: '2 rouges parmi 3 R et 2 B, sans remise → 3/5 × 2/4 = 3/10' },
+      ],
+      svg: svg(320, 146, `
+        <circle class="s-dot" cx="14" cy="75" r="5"/>
+        <line class="s-ln" x1="18" y1="72" x2="100" y2="40"/><line class="s-ln" x1="18" y1="78" x2="100" y2="110"/>
+        <text class="s-t" x="56" y="46">3/5</text><text class="s-t" x="56" y="112">2/5</text>
+        <circle class="s-box" cx="110" cy="38" r="11"/><text class="s-t" x="110" y="42">R</text>
+        <circle class="s-box" cx="110" cy="112" r="11"/><text class="s-t" x="110" y="116">B</text>
+        <line class="s-ln" x1="121" y1="34" x2="198" y2="16"/><line class="s-ln" x1="121" y1="42" x2="198" y2="58"/>
+        <line class="s-ln" x1="121" y1="108" x2="198" y2="92"/><line class="s-ln" x1="121" y1="116" x2="198" y2="134"/>
+        <text class="s-t" x="158" y="18">2/4</text><text class="s-t" x="158" y="62">2/4</text><text class="s-t" x="158" y="94">3/4</text><text class="s-t" x="158" y="138">1/4</text>
+        <text class="s-t s-acc" x="214" y="20">R</text><text class="s-t" x="214" y="62">B</text><text class="s-t" x="214" y="96">R</text><text class="s-t" x="214" y="138">B</text>
+        <text class="s-t s-acc" x="276" y="20">6/20 = 3/10</text><text class="s-t" x="276" y="62">6/20</text><text class="s-t" x="276" y="96">6/20</text><text class="s-t" x="276" y="138">2/20</text>`, 'Arbre de deux tirages sans remise dans une urne de 3 rouges et 2 bleues : rouge puis rouge, 3/5 fois 2/4, soit 3/10'),
+      cap: 'Sur chaque branche, la probabilité du tirage ; le long d\'un chemin, on multiplie. Sans remise, il reste une boule de moins au 2e tirage.',
+      rec: [
+        ['« au moins un »', '1 − P(aucun)'],
+        ['« successivement », « puis », « sans remise »', 'Multiplie, en retirant la boule tirée'],
+        ['« exactement 2 sur 3 »', 'Compte les ordres possibles (FFG, FGF, GFF)'],
+        ['« somme des deux dés »', '36 cas ; 7 est la somme la plus fréquente (6 cas)'],
+        ['« A ou B »', 'P(A) + P(B) − P(A et B)'],
+      ],
+      traps: [
+        ['Sans remise : 3/5 × 3/5', 'Une boule de moins : 3/5 × 2/4'],
+        ['2 filles sur 3 enfants = 1/3', '8 cas équiprobables, 3 favorables → 3/8'],
+        ['Au moins un 6 en 2 lancers = 2/6', '1 − (5/6)² = 11/36'],
+      ],
+      ex: {
+        q: 'Une urne contient 6 boules numérotées de 0 à 5. On en tire 2 sans remise. Quelle est la probabilité que leur somme soit inférieure ou égale à 6 ?',
+        steps: ['Nombre de paires possibles : 6 × 5 ÷ 2 = 15.', 'Paires de somme supérieure à 6 : (2 ; 5), (3 ; 4), (3 ; 5), (4 ; 5), soit 4.', 'Paires favorables : 15 − 4 = 11, donc P = 11/15.'],
+        a: '11/15',
+      },
+    },
+
+    int: {
+      time: '4 min',
+      ess: [
+        { t: 'Intérêts simples', f: 'intérêts = C × t × n', ex: '2 000 € à 3 % pendant 4 ans → 240 €' },
+        { t: 'Intérêts composés', f: 'capital final = C × (1 + t)ⁿ', ex: '1 000 € à 10 % sur 2 ans → 1 000 × 1,21 = 1 210 €' },
+        { t: 'Repères à connaître', f: '1,1² = 1,21 · 1,1³ = 1,331<br>1,05² = 1,1025 · 1,2² = 1,44', ex: '+10 % trois ans de suite → +33,1 %' },
+        { t: 'Retrouver le taux (composés)', f: 'intérêts année 2 ÷ intérêts année 1 = 1 + t', ex: '180 € puis 185,40 € → 1,03 → 3 %' },
+        { t: 'Doublement', f: 'environ 72 ÷ taux années', ex: 'à 6 % → environ 12 ans' },
+      ],
+      svg: svg(320, 140, `
+        <rect class="s-soft" x="10" y="4" width="10" height="10"/><text class="s-lbl2" x="24" y="13">intérêts simples</text>
+        <rect class="s-fill" x="140" y="4" width="10" height="10"/><text class="s-lbl2" x="154" y="13">intérêts composés</text>
+        <line class="s-ln" x1="40" y1="120" x2="310" y2="120"/>
+        <rect class="s-soft" x="62" y="90" width="26" height="30"/><rect class="s-fill" x="92" y="90" width="26" height="30"/>
+        <rect class="s-soft" x="152" y="60" width="26" height="60"/><rect class="s-fill" x="182" y="57" width="26" height="63"/>
+        <rect class="s-soft" x="242" y="30" width="26" height="90"/><rect class="s-fill" x="272" y="21" width="26" height="99"/>
+        <text class="s-sm" x="75" y="86">+100</text><text class="s-sm" x="105" y="86">+100</text>
+        <text class="s-sm" x="165" y="56">+200</text><text class="s-sm s-acc" x="195" y="53">+210</text>
+        <text class="s-sm" x="255" y="26">+300</text><text class="s-sm s-acc" x="285" y="17">+331</text>
+        <text class="s-t" x="90" y="136">1 an</text><text class="s-t" x="180" y="136">2 ans</text><text class="s-t" x="270" y="136">3 ans</text>`, 'Mille euros à 10 pour cent : en intérêts simples, plus 100, plus 200, plus 300 ; en composés, plus 100, plus 210, plus 331'),
+      cap: '1 000 € à 10 % : en composés, les intérêts rapportent eux aussi des intérêts, et l\'écart avec les intérêts simples grandit chaque année.',
+      rec: [
+        ['« intérêts simples », « chaque année le même montant »', 'C × t × n'],
+        ['« intérêts composés », « capitalisés »', 'C × (1 + t)ⁿ'],
+        ['Les intérêts de deux années consécutives', 'Leur rapport donne 1 + t, puis capital = intérêts ÷ t'],
+        ['Une partie à un taux, le reste à un autre', 'Fausse hypothèse : tout au taux bas, puis répartis l\'écart'],
+        ['« au bout de combien d\'années doublera-t-il ? »', '72 ÷ taux'],
+      ],
+      traps: [
+        ['10 % pendant 2 ans en composés = +20 %', '1,1² = 1,21 → +21 %'],
+        ['Confondre capital final et intérêts', 'Capital final = capital + intérêts : relis ce qu\'on demande'],
+        ['3 % = 0,3', '3 % = 0,03'],
+      ],
+      ex: {
+        q: '1 200 € sont placés un an, une partie à 3 % et le reste à 7 %. Après un an, le total vaut 1 250 €. Quelle somme est placée à 7 % ?',
+        steps: ['Hypothèse : tout à 3 % → 1 200 × 1,03 = 1 236 €.', 'Écart avec la réalité : 1 250 − 1 236 = 14 €.', 'Chaque euro passé de 3 % à 7 % rapporte 4 centimes de plus : 14 ÷ 0,04 = 350 €.'],
+        a: '350 €',
+      },
+    },
+
+    pui: {
+      time: '4 min',
+      ess: [
+        { t: 'Même base', f: 'aᵐ × aⁿ = aᵐ⁺ⁿ · aᵐ ÷ aⁿ = aᵐ⁻ⁿ', ex: '2³ × 2⁴ = 2⁷ = 128' },
+        { t: 'Puissance de puissance, même exposant', f: '(aᵐ)ⁿ = aᵐˣⁿ · aᵐ × bᵐ = (ab)ᵐ · a⁰ = 1', ex: '(2³)² = 2⁶ = 64 · 2⁵ × 5⁵ = 10⁵' },
+        { t: 'Comparer', f: 'même exposant, ou même base', ex: '2³⁰ = (2³)¹⁰ = 8¹⁰, plus petit que 9¹⁰' },
+        { t: 'Racines', f: '√(a × b) = √a × √b · √(a² × b) = a√b', ex: '√72 = √(36 × 2) = 6√2' },
+        { t: 'À connaître', f: '2¹⁰ = 1 024 · 3⁵ = 243<br>5⁴ = 625 · 7³ = 343', ex: '2²⁰ ≈ 1 million' },
+      ],
+      svg: svg(320, 100, `
+        ${[20, 58, 96, 166, 204, 242, 280].map((x, i) => `<rect class="${i < 3 ? 's-fill' : 's-soft'}" x="${x}" y="10" width="34" height="34" rx="6"/><text class="s-big${i < 3 ? ' s-inv' : ''}" x="${x + 17}" y="28">2</text>`).join('')}
+        <text class="s-big" x="148" y="28">×</text>
+        <path class="s-ln" d="M20 52v6h110v-6" fill="none"/><text class="s-t" x="75" y="74">2³</text>
+        <path class="s-ln" d="M166 52v6h148v-6" fill="none"/><text class="s-t" x="240" y="74">2⁴</text>
+        <text class="s-t s-acc" x="160" y="96">3 + 4 = 7 facteurs : 2⁷ = 128</text>`, 'Trois facteurs 2 fois quatre facteurs 2 : sept facteurs 2, soit 2 puissance 7'),
+      cap: 'Multiplier deux puissances de même base, c\'est mettre les facteurs bout à bout : on additionne les exposants, on ne les multiplie pas.',
+      rec: [
+        ['Des bases 2, 4, 8, 16…', 'Tout réécrire en puissances de 2'],
+        ['« lequel est le plus grand ? »', 'Ramène à un même exposant ou une même base'],
+        ['La racine d\'un grand nombre', 'Fais sortir un carré parfait : √72 = 6√2'],
+        ['Inconnue en exposant (3ˣ = 81)', 'Même base des deux côtés : 81 = 3⁴, donc x = 4'],
+        ['Puissances de 10 et virgules', 'Calcule les chiffres, puis place zéros et décimales'],
+      ],
+      traps: [
+        ['2³ × 2⁴ = 2¹²', '2³⁺⁴ = 2⁷'],
+        ['√9 + √16 = √25 = 5', '3 + 4 = 7'],
+        ['2³ × 3³ = 6⁹', '(2 × 3)³ = 6³'],
+      ],
+      ex: {
+        q: '3ˣ = 11 et 11ʸ = 729. Que vaut x × y ?',
+        steps: ['Remplace 11 par 3ˣ : 11ʸ = (3ˣ)ʸ = 3ˣʸ.', '729 = 27 × 27 = 3⁶.', 'Donc 3ˣʸ = 3⁶ et x × y = 6.'],
+        a: '6',
+      },
+    },
+
+    ent: {
+      time: '4 min',
+      ess: [
+        { t: 'Les entiers, un avantage', f: 'personnes, objets, âges : entiers → on peut lister', ex: '3a + 5b = 31 : b = 2 → a = 7 ; b = 5 → a = 2' },
+        { t: 'Têtes et pattes', f: 'tout dans la petite catégorie, puis répartis l\'écart', ex: '35 têtes, 94 pattes : 70 pattes si tout poules ; 24 de plus ÷ 2 = 12 lapins' },
+        { t: 'Restes de divisions', f: 'teste les réponses, une condition après l\'autre', ex: 'reste 1 par 2, 3 et 4, et multiple de 5 → 25' },
+        { t: 'Compter les chiffres', f: '1 à 9 : 9 · 10 à 99 : 180 · 100 à 999 : 2 700', ex: 'de 1 à 120 : 9 + 180 + 21 × 3 = 252 chiffres' },
+        { t: 'Compter des entiers', f: 'de A à B inclus : B − A + 1', ex: 'de 15 à 40 : 26 entiers' },
+      ],
+      svg: svg(320, 104, `
+        <text class="s-lbl" x="52" y="24">b</text><text class="s-lbl" x="52" y="58">31 − 5b</text><text class="s-lbl" x="52" y="92">a</text>
+        <rect class="s-soft" x="130" y="74" width="36" height="28" rx="6"/><rect class="s-soft" x="238" y="74" width="36" height="28" rx="6"/>
+        ${[0, 1, 2, 3, 4, 5, 6].map(b => `<text class="s-t" x="${76 + b * 36}" y="24">${b}</text><text class="s-t" x="${76 + b * 36}" y="58">${31 - 5 * b}</text><text class="s-t${(31 - 5 * b) % 3 ? ' s-bad' : ' s-acc'}" x="${76 + b * 36}" y="92">${(31 - 5 * b) % 3 ? '✕' : (31 - 5 * b) / 3}</text>`).join('')}
+        <line class="s-ln" x1="58" y1="38" x2="310" y2="38"/><line class="s-ln" x1="58" y1="72" x2="310" y2="72"/>`, 'Pour 3a plus 5b égale 31, on essaie b de 0 à 6 : seuls b égale 2, a égale 7, et b égale 5, a égale 2, donnent des entiers'),
+      cap: 'Pour 3a + 5b = 31 : on fait varier b (le plus gros coefficient, donc le moins de cas) et on garde les lignes où le reste est divisible par 3.',
+      rec: [
+        ['Têtes et pattes, pièces de 2 € et de 5 €', 'Fausse hypothèse'],
+        ['« de combien de façons… » avec un total', 'Liste les valeurs de l\'inconnue au plus gros coefficient'],
+        ['« le reste de la division par… »', 'Teste les réponses condition par condition'],
+        ['« combien de chiffres pour numéroter… »', '9, puis 180, puis 2 700 par tranche'],
+        ['« entre 15 et 40 inclus »', 'B − A + 1'],
+      ],
+      traps: [
+        ['De 15 à 40 : 25 entiers', '40 − 15 + 1 = 26'],
+        ['Garder une solution non entière', 'Élimine-la : on ne compte pas 4,5 personnes'],
+        ['S\'arrêter au premier cas trouvé', 'Il peut y en avoir plusieurs : liste jusqu\'au bout (b = 2 et b = 5)'],
+      ],
+      ex: {
+        q: 'Le produit de deux entiers vaut 96 et leur différence 20. Que vaut leur somme ?',
+        steps: ['Couples de produit 96 : (1 ; 96), (2 ; 48), (3 ; 32), (4 ; 24), (6 ; 16), (8 ; 12).', 'Seul (4 ; 24) a une différence de 20.', 'Somme : 4 + 24 = 28.'],
+        a: '28',
+      },
+    },
   };
 
   // cartes à réciter : les formules de l'essentiel, puis « reconnaître la question »

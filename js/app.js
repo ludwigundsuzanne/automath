@@ -113,6 +113,12 @@
 
   // ---------- Choix des questions ----------
   const ready = () => G.CHAPTERS.filter(c => c.ready);
+  // code couleur : une couleur par famille de chapitres (couleurs dans app.css, [data-fam])
+  const FAMS = { arg: ['Pourcentages et argent', ['pct', 'int']], nb: ['Nombres', ['frac', 'pui', 'ent']], pb: ['Problèmes', ['eq', 'moy', 'salut']],
+    tps: ['Temps et vitesses', ['vit', 'trav', 'conv']], geo: ['Géométrie', ['geo']], alea: ['Probabilités', ['proba']] };
+  const famOf = id => Object.keys(FAMS).find(k => FAMS[k][1].includes(id)) || 'pb';
+  const fam = id => ` data-fam="${famOf(id)}"`;
+  const famName = id => FAMS[famOf(id)][0];
   const chapOf = id => G.CHAPTERS.find(c => c.id === id);
   function wpick(items, w) { let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < items.length; i++) if ((r -= w[i]) <= 0) return items[i]; return items[items.length - 1]; }
   const recentErrors = (type, n = 3) => (S.stats[type] || []).slice(-n).filter(r => !r[0]).length;
@@ -286,7 +292,7 @@
         <button class="icon-btn help-btn" id="h-help" aria-label="Comment utiliser l'appli">?</button>
         <span class="chip-streak${k ? ' on' : ''}" title="Jours d'affilée" aria-label="${plural(k, 'jour')} d'affilée">${ICON.flame}${k}</span></div>
       <section class="box sess">${card}</section>
-      ${p ? `<button class="row-link" data-focus="${p.t}"><span class="rl-k">Ta priorité</span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
+      ${p ? `<button class="row-link"${fam(p.c.id)} data-focus="${p.t}"><span class="rl-k">Ta priorité · <span class="famt">${famName(p.c.id)}</span></span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
       <button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · objectif 36</span></span>
         <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i><b style="left:${36 / 60 * 100}%"></b></span>${ICON.chev}</button>`;
     $('h-go').onclick = startDaily;
@@ -359,7 +365,7 @@
   function renderQcm(s, blk, q, el) {
     const a = blk.answered;
     const head = topBar(s, subOf(blk)) + (blk.timed && !a ? '<div class="pbar timer" id="r-timer"><div style="width:100%"></div></div>' : pbar(blk));
-    const qbox = `<div class="box qbox">${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<p class="qtext">${q.text}</p></div>`;
+    const qbox = `<div class="box qbox"${fam(q.chap)}><span class="qchip">${chapOf(q.chap).name}</span>${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<p class="qtext">${q.text}</p></div>`;
     if (a) {
       el.innerHTML = `<div class="runq">${head}${qbox}${answerPills(q, a)}${sheet(q, a)}</div>`;
       foldExtras(el);
@@ -806,7 +812,7 @@
     ].filter(([, l]) => l.length);
     const row = c => {
       const st = chapStatus(c);
-      return `<button class="row-link chrow" data-chap="${c.id}"><span class="rl-t">${c.name}</span>
+      return `<button class="row-link chrow"${fam(c.id)} data-chap="${c.id}"><span class="rl-k famt">${famName(c.id)}</span><span class="rl-t">${c.name}</span>
         <span class="rl-s">${FREQ[c.freq]} au TAGE MAGE${st.m === null ? '' : ` · maîtrise ${Math.round(st.m * 100)} %`}</span>
         <span class="pips">${stepsOf(c).map(([l, on]) => `<i class="${on ? 'on' : ''}">${on ? ICON.check : ''}${l}</i>`).join('')}</span>${ICON.chev}</button>`;
     };
@@ -848,7 +854,7 @@
       ['valid', 'Valider', vd ? `Validé le ${vd.d.slice(8)}/${vd.d.slice(5, 7)} · ${vd.ok}/5 · retenter` : '5 questions chronométrées · 4 justes', !!vd],
     ];
     $('scr-chapter').innerHTML = `<button class="ghost-btn back-btn" id="c-back">${ICON.back}Chapitres</button>
-      <div class="box chead"><p class="rl-k">${FREQ[c.freq]} au TAGE MAGE · fiches ${c.fiches}</p><h2 class="t">${c.name}</h2>
+      <div class="box chead"${fam(c.id)}><p class="rl-k"><span class="famt">${famName(c.id)}</span> · ${FREQ[c.freq]} au TAGE MAGE · fiches ${c.fiches}</p><h2 class="t">${c.name}</h2>
         <div class="mbar"><div style="width:${Math.round((st.m ?? 0) * 100)}%"></div></div><p class="sub small">${st.text}</p>
         <button class="go" id="c-next"><small>Prochaine étape</small>${nx.t}</button><p class="sub small center">${nx.s}</p></div>
       <div class="box psteps">${steps.map(([id, t, s, done], i) => `<button class="pstep${done ? ' done' : ''}" data-step="${id}"><span class="ic">${done ? ICON.check : i + 1}</span><span><b>${t}</b><small>${s}</small></span>${ICON.chev}</button>`).join('')}
@@ -869,12 +875,12 @@
   const essHtml = f => `<div class="fcards">${f.ess.map(e => `<div class="fcard"><p class="fc-t">${e.t}</p><div class="fc-f">${e.f}</div><p class="fc-ex">${e.ex}</p></div>`).join('')}</div>`;
   function ficheHtml(id) {
     const f = F.FICHE2[id];
-    return `<nav class="fnav" aria-label="Sommaire de la fiche">${['L\'essentiel', 'En image', 'Reconnaître', 'Pièges', 'Exemple'].map((t, i) => `<button data-fs="${i + 1}">${t}</button>`).join('')}</nav>
-      <section class="fsec" id="fs-1"><h3 class="fh"><span>1</span>L'essentiel</h3>${essHtml(f)}</section>
-      <section class="fsec" id="fs-2"><h3 class="fh"><span>2</span>En image</h3><div class="box fig">${f.svg}<p class="sub small">${f.cap}</p></div></section>
-      <section class="fsec" id="fs-3"><h3 class="fh"><span>3</span>Reconnaître la question</h3><div class="box rq">${f.rec.map(([a, b]) => `<div class="rq-row"><span class="rq-if">${a}</span><span class="rq-then">${b}</span></div>`).join('')}</div></section>
-      <section class="fsec" id="fs-4"><h3 class="fh"><span>4</span>Les pièges</h3>${f.traps.map(([bad, good]) => `<div class="trapc"><p class="tr-bad">${ICON.x}<span>${bad}</span></p><p class="tr-good">${ICON.check}<span>${good}</span></p></div>`).join('')}</section>
-      <section class="fsec" id="fs-5"><h3 class="fh"><span>5</span>Exemple pas à pas</h3><div class="box wex"><p class="wex-q">${f.ex.q}</p><p class="sub small">Cherche d'abord de tête, puis dévoile une étape à la fois.</p>
+    return `<nav class="fnav" aria-label="Sommaire de la fiche">${['L\'essentiel', 'En image', 'Reconnaître', 'Pièges', 'Exemple'].map((t, i) => `<button class="fs-c${i + 1}" data-fs="${i + 1}">${t}</button>`).join('')}</nav>
+      <section class="fsec fs-c1" id="fs-1"><h3 class="fh"><span>1</span>L'essentiel</h3>${essHtml(f)}</section>
+      <section class="fsec fs-c2" id="fs-2"><h3 class="fh"><span>2</span>En image</h3><div class="box fig">${f.svg}<p class="sub small">${f.cap}</p></div></section>
+      <section class="fsec fs-c3" id="fs-3"><h3 class="fh"><span>3</span>Reconnaître la question</h3><div class="box rq">${f.rec.map(([a, b]) => `<div class="rq-row"><span class="rq-if">${a}</span><span class="rq-then">${b}</span></div>`).join('')}</div></section>
+      <section class="fsec fs-c4" id="fs-4"><h3 class="fh"><span>4</span>Les pièges</h3>${f.traps.map(([bad, good]) => `<div class="trapc"><p class="tr-bad">${ICON.x}<span>${bad}</span></p><p class="tr-good">${ICON.check}<span>${good}</span></p></div>`).join('')}</section>
+      <section class="fsec fs-c5" id="fs-5"><h3 class="fh"><span>5</span>Exemple pas à pas</h3><div class="box wex"><p class="wex-q">${f.ex.q}</p><p class="sub small">Cherche d'abord de tête, puis dévoile une étape à la fois.</p>
         <ol class="wex-steps" id="wx">${f.ex.steps.map(s => `<li hidden>${s}</li>`).join('')}<li class="wex-a" hidden>Réponse : <b>${f.ex.a}</b></li></ol>
         <button class="btn1 wide-btn" id="wx-next">Voir la 1re étape</button></div></section>`;
   }
@@ -883,7 +889,7 @@
     curChap = id;
     S.read[id] = S.read[id] || dayKey(); save();
     $('scr-fiche').innerHTML = `<button class="ghost-btn back-btn" id="f-back">${ICON.back}${c.name}</button>
-      ${f ? `<div class="fhead"><p class="rl-k">Fiches ${c.fiches} de ton manuel · ${f.time} de lecture</p><h2 class="t">${c.name}</h2></div>${ficheHtml(id)}
+      ${f ? `<div class="fiche2"${fam(id)}><div class="fhead"><p class="rl-k"><span class="famt">${famName(id)}</span> · fiches ${c.fiches} de ton manuel · ${f.time} de lecture</p><h2 class="t">${c.name}</h2></div>${ficheHtml(id)}</div>
         <div class="acts f-acts"><button class="btn2" id="f-recall">Réciter les formules</button><button class="btn1" id="f-prac">S'entraîner</button></div>`
       : `<div class="box fiche"><p class="eyebrow">Fiches ${c.fiches} de ton manuel</p><h2 class="t">${c.name}</h2>${G.FICHES[id]}</div>
         <button class="big-btn" id="f-prac">S'entraîner : 10 questions</button>`}`;
@@ -927,7 +933,7 @@
     }
     const c = v.cards[v.i];
     el.innerHTML = `<div class="runq"><div class="run-top"><button class="icon-btn" id="rc-quit" aria-label="Arrêter">${ICON.x}</button><span class="sub">Carte ${v.i + 1} sur ${v.cards.length}</span></div>
-      <div class="box flash"><p class="rl-k">${chapOf(v.id).name}</p><h2 class="t">${c.q}</h2>
+      <div class="box flash"${fam(v.id)}><p class="rl-k famt">${chapOf(v.id).name}</p><h2 class="t">${c.q}</h2>
         ${v.shown ? `<div class="fc-f">${c.a}</div>${c.ex ? `<p class="fc-ex">${c.ex}</p>` : ''}` : '<p class="sub">Dis la réponse à voix haute ou écris-la, puis vérifie.</p>'}</div>
       ${v.shown ? '<div class="acts flash-acts"><button class="btn2" id="rc-ko">À revoir</button><button class="btn1" id="rc-ok">Je savais</button></div>'
         : '<button class="big-btn flash-acts" id="rc-show">Voir la réponse</button>'}</div>`;
@@ -1014,7 +1020,7 @@
         return `<tr><td>${G.TYPES[t].label}</td><td class="num"><span class="pill ${k}">${l}</span></td><td class="num">${last.length ? Math.round(100 * last.filter(r => r[0]).length / last.length) + ' %' : '–'}</td><td class="num">${last.length ? Math.round(avg(last.map(r => r[1]))) + ' s' : '–'}</td></tr>`;
       }).join('');
       const ts = G.typesOf(c.id), ok = ts.filter(t => (S.sr[t] || {}).box >= 4).length;
-      return `<details class="ngroup"><summary><span>${c.name}</span><span class="sub small">${ok}/${ts.length} maîtrisées</span></summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Notion</th><th class="num">Statut</th><th class="num">Réussite</th><th class="num">Temps</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+      return `<details class="ngroup"><summary><span><i class="cdot"${fam(c.id)}></i>${c.name}</span><span class="sub small">${ok}/${ts.length} maîtrisées</span></summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Notion</th><th class="num">Statut</th><th class="num">Réussite</th><th class="num">Temps</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
     }).join('');
     return `<div class="box"><p class="eyebrow">Notions par chapitre</p>${groups}<p class="sub small">Réussite et temps sur les 10 dernières questions de chaque notion.</p></div>`;
   }
@@ -1110,7 +1116,7 @@
     const est = estimate(), k = streakNow();
     const chapRows = ready().map(c => {
       const h = S.chaps[c.id] || [], m = chapMastery(c.id), ts = G.typesOf(c.id), ok = ts.filter(t => (S.sr[t] || {}).box >= 4).length;
-      return `<tr><td>${c.name}<span class="sub small block">${ok}/${ts.length} notions maîtrisées</span></td><td class="num">${m === null ? '–' : Math.round(m * 100) + ' %'}</td><td class="num">${h.length}</td><td class="num">${h.length ? Math.round(avg(h.slice(-15).map(r => r[1]))) + ' s' : '–'}</td></tr>`;
+      return `<tr><td><i class="cdot"${fam(c.id)}></i>${c.name}<span class="sub small block">${ok}/${ts.length} notions maîtrisées</span></td><td class="num">${m === null ? '–' : Math.round(m * 100) + ' %'}</td><td class="num">${h.length}</td><td class="num">${h.length ? Math.round(avg(h.slice(-15).map(r => r[1]))) + ' s' : '–'}</td></tr>`;
     }).join('');
     const autoRows = Object.entries(G.AUTO).map(([id, a]) => {
       const st = S.auto[id], b = st ? st.box : -1;

@@ -588,3 +588,41 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1000px) { .fnav { margin: 0; padding: 8px 0; } }
 .fsvg .s-diag { stroke: var(--accent); stroke-width: 3; }
 .fsvg .s-sm { font-size: 10px; font-weight: 700; }
+
+/* ===== Code couleur =====
+   Familles de chapitres : bleu = pourcentages et argent, violet = nombres, orange = problèmes,
+   turquoise = temps et vitesses, vert = géométrie, rose = probabilités.
+   Blocs des fiches : couleur du chapitre = l'essentiel, indigo = reconnaître, rouge et vert = pièges, ambre = exemple. */
+[data-fam] { --ch-t: color-mix(in srgb, var(--ch) 70%, var(--ink)); --ch-s: color-mix(in srgb, var(--ch) 14%, var(--paper)); }
+[data-fam="arg"] { --ch: #2B59FF; }
+[data-fam="nb"] { --ch: #7C3AED; }
+[data-fam="pb"] { --ch: #EA580C; }
+[data-fam="tps"] { --ch: #0D9488; }
+[data-fam="geo"] { --ch: #16A34A; }
+[data-fam="alea"] { --ch: #DB2777; }
+.famt { color: var(--ch-t); font-weight: 700; }
+.row-link[data-fam] { border-left: 5px solid var(--ch); }
+.chrow .rl-k { font-size: 12px; text-transform: none; }
+.chead[data-fam] { border-top: 5px solid var(--ch); }
+.chead[data-fam] .mbar div { background: var(--ch); }
+.qbox[data-fam] { border-top: 4px solid var(--ch); }
+.qchip { display: inline-block; align-self: flex-start; margin-bottom: 6px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--ch-t); background: var(--ch-s); }
+.flash[data-fam] { border-top: 5px solid var(--ch); }
+.flash[data-fam] .fc-f { color: var(--ch-t); background: var(--ch-s); }
+.cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ch); margin-right: 8px; vertical-align: 0; }
+
+.fiche2 { display: flex; flex-direction: column; gap: 12px; --c-rec: #4F46E5; --c-ex: #D97706; }
+.fiche2 .fhead { border-left: 5px solid var(--ch); padding-left: 12px; }
+.fiche2 .fcard { border-left-color: var(--ch); }
+.fiche2 .fc-f { color: var(--ch-t); background: var(--ch-s); }
+.fiche2 .fsvg { --accent: var(--ch); --accent-text: var(--ch-t); }
+.fs-c1 { --sec: var(--ch); } .fs-c2 { --sec: var(--muted); } .fs-c3 { --sec: var(--c-rec); } .fs-c4 { --sec: var(--bad); } .fs-c5 { --sec: var(--c-ex); }
+.fiche2 .fh span { background: var(--sec); color: #FFFFFF; }
+.fnav button { display: inline-flex; align-items: center; gap: 6px; }
+.fnav button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sec); }
+.fiche2 .rq { border-left: 4px solid var(--c-rec); }
+.fiche2 .rq-then::before { color: var(--c-rec); }
+.fiche2 .rq-then { color: color-mix(in srgb, var(--c-rec) 70%, var(--ink)); }
+.fiche2 .wex { border-left: 4px solid var(--c-ex); }
+.fiche2 .wex-steps li::marker { color: var(--c-ex); font-weight: 800; }
+.fiche2 .fig { border-left: 4px solid var(--line); }

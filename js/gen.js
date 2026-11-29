@@ -709,6 +709,133 @@
     n * k ** 3, [[n * k, 'formule', 'Le volume est multiplié par k³, pas par k.'], [n * k * k, 'formule', 'k², c\'est pour les aires.'], [n * 3 * k, 'calc', 'Tu as multiplié par 3k au lieu de k³.']], { step: n, min: 1, dp: 0 });
   });
 
+  // Thalès (fiche 59) : une parallèle découpe un petit triangle aux mêmes proportions
+  const RATIOS = [[1, 2], [1, 3], [2, 3], [3, 4], [2, 5], [3, 5], [1, 4], [1, 5]];
+  def('geo.thales', 'geo', 3, 'Théorème de Thalès', 'thales', d => {
+    const v = d === 1 ? int(0, 1) : d === 2 ? int(1, 2) : 2;
+    if (v === 0) {
+      const c = int(3, 15) * 2;
+      return numQ({ text: `Dans un triangle, on relie les milieux de deux côtés. Le troisième côté mesure ${c} cm. Combien mesure le segment qui relie les deux milieux ?`,
+        exp: E({ r: `<p>Droite des milieux : elle est parallèle au troisième côté et mesure sa moitié, ${c} ÷ 2 = ${c / 2} cm.</p>`, p: '<p>C\'est Thalès avec un rapport de 1/2.</p>' }) },
+      c / 2, [[c, 'formule', 'Le segment des milieux mesure la moitié du troisième côté, pas autant.'], [c / 3, 'calc', 'Les milieux donnent un rapport de 1/2, pas 1/3.'], [2 * c, 'formule', 'Le petit triangle est deux fois plus petit, pas plus grand.']], { min: 1, dp: 1, fmt: cm });
+    }
+    const [p, q] = pick(RATIOS), m = int(2, 6), small = p * m, big = q * m, side = q * int(2, 8), ans = side * p / q;
+    const ds = [[side * q / p, 'formule', 'Rapport à l\'envers : le côté cherché est dans le petit triangle, il est plus court.'], [side - (big - small), 'methode', 'Thalès conserve les rapports, pas les différences.'], [side * small / (big + small), 'calc', 'Le grand côté est déjà donné en entier : ne lui ajoute pas le petit.']];
+    if (v === 1) {
+      return numQ({ text: `Dans un triangle ABC, D est sur [AC] et E sur [AB], avec (DE) parallèle à (BC). AD = ${small} cm, AC = ${big} cm et BC = ${side} cm. Combien mesure DE ?`,
+        exp: E({ r: `<p>Thalès : DE/BC = AD/AC = ${small}/${big} = ${fr(p, q)}. DE = ${side} × ${fr(p, q)} = ${nf(ans)} cm.</p>`, p: '<p>Toujours petit triangle ÷ grand triangle, côté correspondant par côté correspondant.</p>' }) },
+      ans, ds, { min: 0.5, dp: 1, fmt: cm });
+    }
+    return numQ({ text: `Les segments [AC] et [BD] se coupent en E, et (AB) est parallèle à (CD). EA = ${small} cm, EC = ${big} cm et CD = ${side} cm. Combien mesure AB ?`,
+      exp: E({ r: `<p>« Nœud papillon » : les triangles EAB et ECD ont les mêmes proportions. AB/CD = EA/EC = ${small}/${big} = ${fr(p, q)}. AB = ${side} × ${fr(p, q)} = ${nf(ans)} cm.</p>`, p: '<p>Le petit côté va avec le petit triangle : le rapport est inférieur à 1.</p>' }) },
+    ans, ds, { min: 0.5, dp: 1, fmt: cm });
+  });
+
+  // carré dans un cercle (diamètre = diagonale) et cercle dans un carré (diamètre = côté)
+  def('geo.inscr', 'geo', 2, 'Carré et cercle inscrits', 'inscr', d => {
+    const v = d === 1 ? 0 : d === 2 ? int(0, 1) : int(1, 2);
+    if (v === 0) {
+      const c = int(2, 12);
+      return numQ({ text: `Un carré de côté ${c} cm est inscrit dans un cercle : ses 4 sommets sont sur le cercle. Combien mesure le diamètre du cercle ?`,
+        exp: E({ r: `<p>Le diamètre est la diagonale du carré : c√2 = ${c}√2 cm, soit environ ${nf(c * 1.414, 1)} cm.</p>`, p: '<p>C\'est le cercle <b>dans</b> le carré qui a le côté pour diamètre.</p>' }) },
+      c, [[2 * c, 'formule', 'La diagonale vaut c√2, pas 2c√2.'], [c / 2, 'enonce', 'c√2 ÷ 2, c\'est le rayon, pas le diamètre.']], { min: 0.5, dp: 1, step: 1, fmt: v => `${v === 1 ? '' : nf(v, 1)}√2 cm` });
+    }
+    if (v === 1) {
+      const r = int(2, 10);
+      return numQ({ text: `Un cercle de rayon ${r} cm est inscrit dans un carré : il touche ses 4 côtés. Quelle est l'aire du carré ?`,
+        exp: E({ r: `<p>Le côté du carré est le diamètre : ${2 * r} cm. Aire = ${2 * r}² = ${4 * r * r} cm².</p>`, p: '<p>Le côté vaut le diamètre (2r), pas le rayon.</p>' }) },
+      4 * r * r, [[r * r, 'formule', 'Le côté du carré est le diamètre, pas le rayon.'], [2 * r * r, 'methode', '2r², c\'est le carré inscrit dans le cercle, pas celui autour.'], [Math.round(Math.PI * r * r), 'enonce', 'C\'est environ l\'aire du disque.']], { min: 1, dp: 0, fmt: cm2 });
+    }
+    const D = int(2, 10) * 2;
+    return numQ({ text: `Un carré est inscrit dans un cercle de diamètre ${D} cm : ses 4 sommets sont sur le cercle. Quelle est l'aire du carré ?`,
+      exp: E({ r: `<p>La diagonale du carré est le diamètre : ${D} cm. Aire d'un carré = diagonale² ÷ 2 = ${D * D} ÷ 2 = ${D * D / 2} cm².</p>`, p: `<p>${D}² = ${D * D} serait le carré autour du cercle (côté = diamètre).</p>`, c: `<p>Côté = ${D}/√2, aire = ${D * D}/2.</p>` }) },
+    D * D / 2, [[D * D, 'methode', 'D² est l\'aire du carré autour du cercle : ici le carré est dedans.'], [D * D / 4, 'formule', 'Tu as pris le rayon pour le côté.'], [Math.round(Math.PI * D * D / 4), 'enonce', 'C\'est environ l\'aire du disque.']], { min: 1, dp: 0, fmt: cm2 });
+  });
+
+  // pavé droit et cube (fiche 56)
+  const cm3 = v => nf(v, 1) + ' cm³';
+  def('geo.solid', 'geo', 1, 'Pavé et cube : volume et surface', 'solid', d => {
+    const v = d === 1 ? int(0, 1) : d === 2 ? int(1, 2) : int(2, 3);
+    if (v <= 1) {
+      const L = int(3, 10), l = int(2, L), h = int(2, 9), V = L * l * h, Sf = 2 * (L * l + L * h + l * h);
+      if (v === 0) {
+        return numQ({ text: `Un pavé droit mesure ${L} cm × ${l} cm × ${h} cm. Quel est son volume ?`,
+          exp: E({ r: `<p>V = L × l × h = ${L} × ${l} × ${h} = ${V} cm³.</p>`, p: '<p>Le volume multiplie les 3 dimensions ; la surface additionne les aires des faces.</p>' }) },
+        V, [[L + l + h, 'formule', 'On multiplie les dimensions, on ne les additionne pas.'], [Sf, 'enonce', 'C\'est la surface totale, pas le volume.'], [L * l, 'inatt', 'C\'est l\'aire de la base : multiplie encore par la hauteur.']], { min: 1, dp: 0, fmt: cm3 });
+      }
+      return numQ({ text: `Un pavé droit mesure ${L} cm × ${l} cm × ${h} cm. Quelle est l'aire de sa surface totale (ses 6 faces) ?`,
+        exp: E({ r: `<p>3 paires de faces égales : 2 × (${L * l} + ${L * h} + ${l * h}) = ${Sf} cm².</p>`, p: '<p>Chaque face existe en double : n\'oublie pas le × 2.</p>' }) },
+      Sf, [[Sf / 2, 'inatt', 'Chaque face existe en double : multiplie par 2.'], [V, 'enonce', 'C\'est le volume.'], [6 * L * l, 'formule', '6 × une face ne marche que pour un cube.']], { min: 1, dp: 0, fmt: cm2 });
+    }
+    const c = int(2, 9);
+    if (v === 2) {
+      return numQ({ text: `Un cube a une surface totale de ${6 * c * c} cm². Quel est son volume ?`,
+        exp: E({ r: `<p>Une face : ${6 * c * c} ÷ 6 = ${c * c} cm², donc côté ${c} cm. Volume = ${c}³ = ${c ** 3} cm³.</p>`, p: '<p>La surface compte 6 faces : divise par 6 avant de prendre la racine.</p>' }) },
+      c ** 3, [[c * c, 'inatt', 'C\'est l\'aire d\'une face : il faut le côté au cube.'], [c, 'inatt', 'C\'est le côté, pas le volume.'], [(6 * c * c / 4) ** 1.5, 'formule', 'Le cube a 6 faces, pas 4.']], { min: 1, dp: 0, fmt: cm3 });
+    }
+    return numQ({ text: `Un cube a un volume de ${c ** 3} cm³. Quelle est l'aire de sa surface totale ?`,
+      exp: E({ r: `<p>Côté : ${c} cm (${c}³ = ${c ** 3}). Surface = 6 × ${c}² = ${6 * c * c} cm².</p>`, p: '<p>Un cube a 6 faces carrées.</p>' }) },
+    6 * c * c, [[c * c, 'inatt', 'C\'est une seule face : il y en a 6.'], [4 * c * c, 'formule', 'Un cube a 6 faces, pas 4.'], [c ** 3, 'enonce', 'C\'est le volume.']], { min: 1, dp: 0, fmt: cm2 });
+  });
+
+  // angles opposés par le sommet, adjacents, alternes-internes (fiche 57)
+  def('geo.apar', 'geo', 1, 'Angles et droites parallèles', 'apar', d => {
+    const a = int(4, 17) * 5, v = d === 1 ? int(0, 1) : int(0, 2);
+    if (v === 0) {
+      return numQ({ text: `Deux droites se coupent. L'un des quatre angles formés mesure ${a}°. Combien mesure l'angle qui lui est opposé par le sommet ?`,
+        exp: E({ r: `<p>Deux angles opposés par le sommet sont égaux : ${a}°.</p>`, p: '<p>180° − l\'angle, c\'est l\'angle voisin (côte à côte), pas l\'opposé.</p>' }) },
+      a, [[180 - a, 'enonce', 'C\'est l\'angle voisin, pas l\'opposé.'], [360 - a, 'formule', 'Un tour complet ne concerne pas cet angle.'], [90 - a, 'formule', 'Les droites ne sont pas perpendiculaires.']], { step: 5, min: 5, fmt: deg });
+    }
+    if (v === 1) {
+      return numQ({ text: `Deux droites se coupent. L'un des quatre angles formés mesure ${a}°. Combien mesure un angle qui lui est adjacent (côte à côte, sur une même droite) ?`,
+        exp: E({ r: `<p>Deux angles côte à côte sur une droite font 180° : 180 − ${a} = ${180 - a}°.</p>`, p: '<p>L\'angle opposé par le sommet, lui, est égal.</p>' }) },
+      180 - a, [[a, 'enonce', 'C\'est l\'angle opposé par le sommet, pas le voisin.'], [360 - a, 'formule', 'Sur une droite, c\'est 180°, pas 360°.'], [90 - a, 'formule', 'Les droites ne sont pas perpendiculaires.']], { step: 5, min: 5, fmt: deg });
+    }
+    return numQ({ text: `Deux droites parallèles sont coupées par une même droite. L'un des angles formés mesure ${a}°. Combien mesure l'angle alterne-interne correspondant ?`,
+      exp: E({ r: `<p>Avec deux parallèles, les angles alternes-internes sont égaux : ${a}°.</p>`, p: '<p>Alternes-internes : de part et d\'autre de la sécante, entre les deux parallèles.</p>' }) },
+    a, [[180 - a, 'enonce', 'C\'est l\'angle voisin : les alternes-internes sont égaux.'], [2 * a, 'formule', 'Les angles ne s\'additionnent pas.'], [90, 'methode', 'Rien n\'indique un angle droit.']], { step: 5, min: 5, fmt: deg });
+  });
+
+  // périmètre de figures collées : le côté commun disparaît du contour
+  def('geo.glue', 'geo', 2, 'Périmètre de figures collées', 'glue', d => {
+    const v = d === 1 ? 0 : d === 2 ? int(0, 1) : int(1, 2), c = int(2, 12);
+    if (v === 0) {
+      return numQ({ text: `Un carré de côté ${c} cm et un triangle équilatéral de côté ${c} cm sont collés par un côté. Quel est le périmètre de la figure obtenue ?`,
+        exp: E({ r: `<p>${4 * c} + ${3 * c} − 2 × ${c} = ${5 * c} cm : il reste 5 côtés de ${c} cm sur le contour.</p>`, p: '<p>Le côté commun est à l\'intérieur : il ne compte plus, ni pour le carré ni pour le triangle.</p>' }) },
+      5 * c, [[7 * c, 'methode', 'Tu as additionné les périmètres sans retirer le côté commun.'], [6 * c, 'calc', 'Le côté commun est à retirer deux fois (une par figure).'], [4 * c, 'inatt', 'C\'est le périmètre du carré seul.']], { step: c, min: 1, dp: 0, fmt: cm });
+    }
+    if (v === 1) {
+      return numQ({ text: `Un carré de côté ${c} cm et un triangle ont le même périmètre. On colle le triangle sur un côté du carré. Quel est le périmètre de la figure obtenue ?`,
+        exp: E({ r: `<p>Chacun fait 4 × ${c} = ${4 * c} cm. ${4 * c} + ${4 * c} − 2 × ${c} = ${6 * c} cm.</p>`, p: '<p>Le côté commun était compté dans les deux périmètres : retire-le deux fois.</p>' }) },
+      6 * c, [[8 * c, 'methode', 'Tu as additionné les périmètres sans retirer le côté commun.'], [7 * c, 'calc', 'Le côté commun est à retirer deux fois, pas une.'], [4 * c, 'inatt', 'C\'est le périmètre d\'une seule figure.']], { step: c, min: 1, dp: 0, fmt: cm });
+    }
+    const l = c, L = l + int(2, 10), P = 2 * L + 4 * l;
+    return numQ({ text: `Un rectangle de ${L} cm sur ${l} cm et un carré de côté ${l} cm sont collés par un côté de ${l} cm. Quel est le périmètre de la figure obtenue ?`,
+      exp: E({ r: `<p>${2 * (L + l)} + ${4 * l} − 2 × ${l} = ${P} cm. C'est aussi un rectangle de ${L + l} sur ${l} : 2 × (${L + l} + ${l}) = ${P}.</p>`, p: '<p>Le côté commun disparaît du contour.</p>' }) },
+    P, [[2 * (L + l) + 4 * l, 'methode', 'Tu as additionné les périmètres sans retirer le côté commun.'], [P + l, 'calc', 'Le côté commun est à retirer deux fois, pas une.'], [2 * (L + l), 'inatt', 'C\'est le périmètre du rectangle seul.']], { min: 1, dp: 0, fmt: cm });
+  });
+
+  // compter les figures imbriquées (fiche 65)
+  def('geo.count', 'geo', 2, 'Compter les figures imbriquées', 'count', d => {
+    const v = d === 1 ? pick([0, 2]) : int(0, 2);
+    if (v === 0) {
+      const n = d === 1 ? int(2, 4) : int(3, 6), N = n * (n + 1) * (2 * n + 1) / 6;
+      return numQ({ text: `Un grand carré est découpé en un quadrillage de ${n} × ${n} petits carrés. Combien de carrés différents (de toutes tailles) contient la figure ?`,
+        exp: E({ r: `<p>Formule : n(n + 1)(2n + 1) ÷ 6 = ${n} × ${n + 1} × ${2 * n + 1} ÷ 6 = ${N}.</p>`, p: `<p>${n * n} ne compte que les petits carrés : il faut aussi les carrés de 2 × 2, 3 × 3…</p>`, c: `<p>${Array.from({ length: n }, (_, i) => (n - i) ** 2).join(' + ')} = ${N}.</p>` }) },
+      N, [[n * n, 'methode', 'Tu n\'as compté que les petits carrés.'], [n * n + 1, 'methode', 'Il manque les carrés de taille intermédiaire.'], [n * (n + 1) / 2, 'formule', 'Ce n\'est pas la bonne formule : n(n + 1)(2n + 1) ÷ 6.']], { min: 1, dp: 0 });
+    }
+    if (v === 1) {
+      const C = int(2, 5), L = int(1, Math.min(3, C)), N = C * (C + 1) * L * (L + 1) / 4;
+      return numQ({ text: `Une grille rectangulaire compte ${C} colonnes et ${L} ligne${L > 1 ? 's' : ''} de cases. Combien de rectangles différents (carrés compris) contient-elle ?`,
+        exp: E({ r: `<p>Formule : C(C + 1) × L(L + 1) ÷ 4 = ${C} × ${C + 1} × ${L} × ${L + 1} ÷ 4 = ${N}.</p>`, p: `<p>${C * L} ne compte que les cases.</p>` }) },
+      N, [[C * L, 'methode', 'Tu n\'as compté que les cases.'], [(C + 1) * (L + 1), 'formule', 'Ce n\'est pas la bonne formule : C(C + 1)L(L + 1) ÷ 4.'], [N * 2, 'calc', 'Tu as divisé par 2 au lieu de 4.']], { min: 1, dp: 0 });
+    }
+    const n = d === 1 ? int(3, 5) : int(4, 8), N = n * (n - 1) / 2;
+    return numQ({ text: `Dans un triangle, on trace des segments du sommet vers la base : la base porte alors ${n} points (ses deux extrémités comprises), tous reliés au sommet. Combien de triangles différents voit-on ?`,
+      exp: E({ r: `<p>Chaque triangle correspond à 2 points de la base : n(n − 1) ÷ 2 = ${n} × ${n - 1} ÷ 2 = ${N}.</p>`, p: `<p>${n - 1} ne compte que les petits triangles côte à côte.</p>` }) },
+    N, [[n - 1, 'methode', 'Tu n\'as compté que les petits triangles.'], [n * (n - 1), 'calc', 'Tu as oublié de diviser par 2.'], [n, 'enonce', 'C\'est le nombre de points.']], { min: 1, dp: 0 });
+  });
+
   def('geo.area', 'geo', 2, 'Aires : triangle, trapèze, losange', 'area', d => {
     const v = d === 1 ? 0 : int(0, 2);
     if (v === 0) {
@@ -1069,6 +1196,12 @@
     { id: 'circle', chap: 'geo', title: 'Cercle et disque', rule: 'P = 2πr, A = πr². Carré inscrit : sa diagonale est un diamètre, son aire vaut 2r².', ex: 'P = 10π → r = 5 → A = 25π' },
     { id: 'scale', chap: 'geo', title: 'Agrandissement', rule: 'Longueurs × k → aires × k², volumes × k³.', ex: 'Arêtes × 4 → volume × 64' },
     { id: 'area', chap: 'geo', title: 'Aires à connaître', rule: 'Triangle : b × h ÷ 2. Trapèze : (B + b) × h ÷ 2. Losange : D × d ÷ 2.', ex: 'Trapèze de bases 10 et 6, hauteur 4 → 32' },
+    { id: 'thales', chap: 'geo', title: 'Thalès : petit ÷ grand', rule: 'Une parallèle à un côté découpe un petit triangle aux mêmes proportions : tous les rapports petit côté ÷ grand côté sont égaux (triangle simple ou « nœud papillon »). Droite des milieux = moitié du 3e côté.', ex: 'AD/AC = 1/3 et BC = 12 → DE = 4' },
+    { id: 'inscr', chap: 'geo', title: 'Carré et cercle inscrits', rule: 'Carré dans un cercle (sommets sur le cercle) : diamètre = diagonale = c√2. Cercle dans un carré (il touche les côtés) : diamètre = côté.', ex: 'Carré de côté 5 dans un cercle → diamètre 5√2 ≈ 7,1' },
+    { id: 'solid', chap: 'geo', title: 'Pavé et cube', rule: 'Pavé : volume L × l × h, surface 2(Ll + Lh + lh). Cube : volume c³, surface 6c².', ex: 'Cube de surface 150 → une face 25, côté 5, volume 125' },
+    { id: 'apar', chap: 'geo', title: 'Angles et parallèles', rule: 'Opposés par le sommet : égaux. Côte à côte sur une droite : 180° à eux deux. Alternes-internes entre deux parallèles : égaux.', ex: 'Un angle de 70° → son voisin 110°, son opposé 70°' },
+    { id: 'glue', chap: 'geo', title: 'Figures collées', rule: 'Périmètre = somme des périmètres − 2 × côté commun.', ex: 'Carré de côté 6 + triangle de même périmètre → 24 + 24 − 12 = 36' },
+    { id: 'count', chap: 'geo', title: 'Compter les figures imbriquées', rule: 'Carrés dans un quadrillage n × n : n(n+1)(2n+1) ÷ 6. Rectangles dans C × L cases : C(C+1)L(L+1) ÷ 4. Triangles avec n points sur la base : n(n−1) ÷ 2.', ex: 'Quadrillage 4 × 4 → 30 carrés' },
     { id: 'coins', chap: 'proba', title: 'Pièces et enfants', rule: 'n lancers : 2ⁿ cas. Nombre de façons d\'avoir 0, 1, 2… piles : 3 pièces 1-3-3-1 ; 4 pièces 1-4-6-4-1.', ex: '3 pièces, exactement 2 piles : 3/8' },
     { id: 'count36', chap: 'proba', title: 'Deux dés', rule: '36 cas. Somme s : 6 − |s − 7| cas (7 est la plus fréquente). 6 doubles.', ex: 'Somme 9 : 4/36 = 1/9' },
     { id: 'complement', chap: 'proba', title: 'Au moins un', rule: 'P(au moins un) = 1 − P(aucun).', ex: 'Au moins un 6 avec 2 dés : 1 − 25/36 = 11/36' },
@@ -1101,12 +1234,12 @@
     { id: 'trav', name: 'Temps de travail et production', fiches: '36, 46', freq: 4, w: 0.05, step: 2 },
     { id: 'conv', name: 'Conversions d\'unités', fiches: '50', freq: 4, w: 0.03, step: 2 },
     { id: 'salut', name: 'Rencontres et salutations', fiches: '64', freq: 2, w: 0.03, step: 2 },
-    { id: 'geo', name: 'Géométrie', fiches: '54–58', freq: 5, w: 0.12, step: 3 },
+    { id: 'geo', name: 'Géométrie', fiches: '54–59, 65', freq: 5, w: 0.12, step: 3 },
     { id: 'proba', name: 'Probabilités', fiches: '60–62', freq: 4, w: 0.07, step: 3 },
     { id: 'int', name: 'Intérêts', fiches: '35', freq: 4, w: 0.04, step: 3 },
     { id: 'pui', name: 'Puissances et racines', fiches: '33', freq: 3, w: 0.04, step: 3 },
     { id: 'ent', name: 'Inconnues entières', fiches: '69', freq: 5, w: 0.03, step: 4 },
-    { id: 'divers', name: 'Suites, Thalès, combinatoire…', fiches: '51–53, 59, 63…', freq: 2, w: 0.08, step: 'mars' },
+    { id: 'divers', name: 'Suites, combinatoire…', fiches: '51–53, 63…', freq: 2, w: 0.08, step: 'mars' },
   ];
   CHAPTERS.forEach(c => { c.ready = Object.values(T).some(t => t.chap === c.id); });
   const TIP_GROUPS = [{ id: 'mental', name: 'Calcul mental' }, ...CHAPTERS.map(c => ({ id: c.id, name: c.name }))];

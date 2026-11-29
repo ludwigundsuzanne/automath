@@ -306,39 +306,124 @@
     },
 
     geo: {
-      time: '6 min',
+      time: '10 min',
       ess: [
-        { t: 'Rectangle', f: 'P = 2 × (L + l) · A = L × l', ex: 'demi-périmètre 14 et aire 48 → 8 et 6' },
-        { t: 'Aires à connaître', f: 'triangle b × h ÷ 2 · trapèze (B + b) × h ÷ 2<br>losange D × d ÷ 2', ex: 'trapèze de bases 10 et 6, hauteur 4 → 16 × 4 ÷ 2 = 32' },
-        { t: 'Angles', f: 'triangle : 180° · polygone à n côtés : 180 × (n − 2)', ex: 'hexagone : 180 × 4 = 720°, soit 120° par angle s\'il est régulier' },
-        { t: 'Pythagore et triplets', f: 'a² + b² = c²<br>3-4-5 · 5-12-13 · 8-15-17', ex: 'côtés 9 et 12 = 3 × (3-4-5) → hypoténuse 15' },
-        { t: 'Cercle et agrandissement', f: 'P = 2πr · A = πr²<br>× k : aires × k², volumes × k³', ex: 'rayon doublé → aire × 4' },
+        { h: 'Triangles' },
+        { t: 'Tout triangle', f: 'somme des angles = 180°<br>aire = base × hauteur ÷ 2', ex: 'un triangle rectangle est la moitié d\'un rectangle : 6 × 8 ÷ 2 = 24' },
+        { t: 'Isocèle et équilatéral', f: 'équilatéral de côté c :<br>hauteur = c√3 ÷ 2 · aire = c²√3 ÷ 4', ex: 'côté 6 → hauteur 3√3 ≈ 5,2 · la bissectrice d\'un isocèle le coupe en 2 aires égales' },
+        { h: 'Pythagore' },
+        { t: 'Le théorème (et sa réciproque)', f: 'a² + b² = c²<br>c = hypoténuse, le plus grand côté', ex: 'hypoténuse 17, un côté 8 → 289 − 64 = 225 → 15' },
+        { t: 'Les 5 triplets du manuel', f: '3-4-5 · 5-12-13 · 6-8-10<br>8-15-17 · 9-12-15', ex: 'et leurs multiples : 30-40-50, 10-24-26…' },
+        { h: 'Quadrilatères et volumes' },
+        { t: 'Aires', f: 'trapèze (B + b) × h ÷ 2 · parallélogramme base × h<br>losange D × d ÷ 2 · rectangle L × l · carré c²', ex: 'losange de diagonales 10 et 6 → 30' },
+        { t: 'Périmètres et diagonale', f: 'rectangle 2 × (L + l) · carré et losange 4 × c<br>diagonale d\'un carré = c√2', ex: 'carré de côté 5 → diagonale 5√2 ≈ 7,1' },
+        { t: 'Volumes et surfaces', f: 'pavé : V = L × l × h · S = 2(Ll + Lh + lh)<br>cube : V = c³ · S = 6c²', ex: 'cube de surface 150 → une face 25, côté 5, volume 125' },
+        { h: 'Cercle' },
+        { t: 'Périmètre et aire', f: 'P = 2πr · A = πr² · π ≈ 3,14', ex: 'un arc de 90°, c\'est 90/360 = 1/4 du cercle' },
+        { t: 'Figures inscrites', f: 'carré dans un cercle : diamètre = c√2<br>cercle dans un carré : diamètre = côté', ex: 'un triangle dont un côté est un diamètre est rectangle' },
+        { h: 'Angles' },
+        { t: 'Droites qui se coupent', f: 'opposés par le sommet : égaux<br>côte à côte sur une droite : 180°<br>alternes-internes (parallèles) : égaux', ex: 'un angle de 70° → son voisin 110°, son opposé 70°' },
+        { t: 'Polygones', f: 'somme = 180 × (N − 2)<br>régulier : chaque angle = 180 × (N − 2) ÷ N', ex: 'octogone : 180 × 6 = 1 080° · hexagone régulier : 120°' },
+        { h: 'Thalès' },
+        { t: 'Une parallèle → mêmes proportions', f: 'petit côté ÷ grand côté<br>= même rapport pour les 3 côtés', ex: 'AD/AC = 1/3 et BC = 12 → DE = 4' },
+        { t: 'Droite des milieux', f: 'elle mesure la moitié du 3e côté', ex: '3e côté de 14 cm → segment des milieux de 7 cm' },
+        { h: 'Agrandir et compter' },
+        { t: 'Agrandissement × k', f: 'longueurs × k · aires × k² · volumes × k³', ex: 'côtés doublés → aire × 4, volume × 8' },
+        { t: 'Figures imbriquées', f: 'carrés dans n × n : n(n+1)(2n+1) ÷ 6<br>rectangles C × L : C(C+1)L(L+1) ÷ 4<br>triangles (n points sur la base) : n(n−1) ÷ 2', ex: 'quadrillage 4 × 4 → 30 carrés' },
       ],
-      svg: svg(320, 150, `
+      figs: [
+        [svg(320, 150, `
         <rect class="s-box" x="20" y="14" width="160" height="120"/>
         <line class="s-diag" x1="20" y1="134" x2="180" y2="14"/>
         <path class="s-ln" d="M168 134V122H180" fill="none"/>
         <text class="s-t" x="100" y="150">8</text><text class="s-t" x="194" y="78">6</text>
         <text class="s-t s-acc" x="88" y="66">10</text>
         <text class="s-t" x="262" y="52">6² + 8²</text><text class="s-t" x="262" y="74">= 36 + 64</text><text class="s-t s-acc" x="262" y="96">= 100 = 10²</text>`, 'Rectangle de 8 sur 6 : sa diagonale mesure 10, car 6 au carré plus 8 au carré égale 100'),
-      cap: 'La diagonale d\'un rectangle est l\'hypoténuse d\'un triangle rectangle : 6-8-10, c\'est le triplet 3-4-5 multiplié par 2.',
+          'Pythagore : la diagonale d\'un rectangle est l\'hypoténuse. 6-8-10, c\'est le triplet 3-4-5 multiplié par 2.'],
+        [svg(320, 150, `
+        <path class="s-ln" d="M75 12L15 130H135Z" fill="none"/>
+        <line class="s-diag" x1="48" y1="65" x2="102" y2="65"/>
+        <text class="s-t" x="75" y="11">A</text><text class="s-t" x="8" y="136">C</text><text class="s-t" x="142" y="136">B</text>
+        <text class="s-t" x="38" y="66">D</text><text class="s-t" x="112" y="66">E</text>
+        <text class="s-t s-acc" x="75" y="150">AD/AC = AE/AB = DE/CB</text>
+        <line class="s-diag" x1="180" y1="20" x2="240" y2="20"/><line class="s-diag" x1="170" y1="120" x2="310" y2="120"/>
+        <line class="s-ln" x1="180" y1="20" x2="310" y2="120"/><line class="s-ln" x1="240" y1="20" x2="170" y2="120"/>
+        <text class="s-t" x="174" y="16">A</text><text class="s-t" x="248" y="16">B</text><text class="s-t" x="314" y="134">C</text><text class="s-t" x="164" y="134">D</text><text class="s-t" x="232" y="52">E</text>
+        <text class="s-t s-acc" x="240" y="150">EA/EC = EB/ED = AB/CD</text>`, 'À gauche, un triangle coupé par une parallèle DE à sa base. À droite, un nœud papillon : AB parallèle à CD, les deux triangles se touchent en E'),
+          'Thalès : une parallèle crée un petit triangle aux mêmes proportions que le grand. À gauche le triangle simple, à droite le « nœud papillon ».'],
+        [svg(320, 140, `
+        <circle class="s-box" cx="80" cy="68" r="56"/>
+        <rect class="s-soft" x="40.4" y="28.4" width="79.2" height="79.2"/>
+        <line class="s-diag" x1="40.4" y1="107.6" x2="119.6" y2="28.4"/>
+        <text class="s-t s-acc" x="80" y="138">diamètre = c√2</text>
+        <rect class="s-soft" x="184" y="12" width="112" height="112"/>
+        <circle class="s-box" cx="240" cy="68" r="56"/>
+        <line class="s-diag" x1="184" y1="68" x2="296" y2="68"/>
+        <text class="s-t s-acc" x="240" y="138">diamètre = côté</text>`, 'À gauche, un carré dans un cercle : le diamètre est la diagonale du carré. À droite, un cercle dans un carré : le diamètre est le côté'),
+          'Carré dans le cercle : le diamètre est la diagonale (c√2). Cercle dans le carré : le diamètre est le côté.'],
+        [svg(320, 146, `
+        <line class="s-ln" x1="10" y1="35" x2="310" y2="35"/><line class="s-ln" x1="10" y1="95" x2="310" y2="95"/>
+        <line class="s-diag" x1="100" y1="125" x2="220" y2="5"/>
+        <text class="s-t s-acc" x="208" y="27">x</text><text class="s-t s-acc" x="172" y="52">x</text>
+        <text class="s-t" x="222" y="52">180° − x</text>
+        <text class="s-t s-acc" x="148" y="88">x</text>
+        <text class="s-lbl2" x="12" y="28">parallèles</text>
+        <text class="s-t" x="160" y="144">opposés par le sommet et alternes-internes : égaux</text>`, 'Deux parallèles coupées par une sécante : les angles marqués x sont égaux, et l\'angle voisin vaut 180 moins x'),
+          'Les angles marqués x sont égaux : opposés par le sommet en haut, alternes-internes entre les deux parallèles. Deux angles côte à côte font 180°.'],
+        [svg(320, 116, `
+        <rect class="s-soft" x="60" y="20" width="70" height="70"/>
+        <path class="s-soft" d="M130 20L130 90L190 55Z"/>
+        <path class="s-ln" d="M130 20L60 20L60 90L130 90" fill="none"/><path class="s-ln" d="M130 20L190 55L130 90" fill="none"/>
+        <line class="s-dash" x1="130" y1="20" x2="130" y2="90"/>
+        <text class="s-t" x="95" y="60">24</text><text class="s-t" x="152" y="60">24</text><text class="s-t" x="95" y="14">6</text>
+        <text class="s-t" x="255" y="40">24 + 24</text><text class="s-t s-bad" x="255" y="62">− 2 × 6</text><text class="s-t s-acc" x="255" y="84">= 36 cm</text>
+        <text class="s-t" x="125" y="112">le côté commun (pointillé) n'est plus sur le bord</text>`, 'Un carré de côté 6 et un triangle de même périmètre, collés : 24 plus 24 moins deux fois 6, soit 36'),
+          'Figures collées (exemple du manuel) : le côté commun disparaît du contour, et il était compté dans les deux périmètres.'],
+        [svg(320, 136, `
+        <path class="s-soft" d="M10 100L45 30H115L150 100Z"/><line class="s-dash" x1="80" y1="30" x2="80" y2="100"/>
+        <text class="s-t" x="80" y="114">B</text><text class="s-t" x="80" y="24">b</text><text class="s-t" x="90" y="70">h</text>
+        <path class="s-soft" d="M240 14L288 58L240 102L192 58Z"/><line class="s-dash" x1="240" y1="14" x2="240" y2="102"/><line class="s-dash" x1="192" y1="58" x2="288" y2="58"/>
+        <text class="s-t" x="250" y="40">D</text><text class="s-t" x="215" y="52">d</text>
+        <text class="s-t s-acc" x="80" y="134">(B + b) × h ÷ 2</text><text class="s-t s-acc" x="240" y="134">D × d ÷ 2</text>`, 'Un trapèze de bases B et b et de hauteur h, et un losange de diagonales D et d'),
+          'Trapèze : moyenne des deux bases × hauteur. Losange : produit des diagonales ÷ 2.'],
+      ],
       rec: [
         ['« diagonale », « distance à vol d\'oiseau »', 'Pythagore : cherche un triplet'],
+        ['Une parallèle dans un triangle, ou un « nœud papillon »', 'Thalès : petit côté ÷ grand côté'],
+        ['Un carré dans un cercle (sommets sur le cercle)', 'Diamètre = diagonale = c√2'],
+        ['Un cercle dans un carré (il touche les côtés)', 'Diamètre = côté du carré'],
         ['« angles proportionnels à 1, 2, 3 »', '180 ÷ (1 + 2 + 3) = 30° par part'],
-        ['« on double les côtés »', 'Aire × 4, volume × 8'],
-        ['Demi-périmètre et aire d\'un rectangle', 'Deux nombres de somme S et de produit P'],
-        ['« polygone régulier », un angle intérieur', '180 × (n − 2) ÷ n'],
+        ['« on double les dimensions »', 'Aire × 4, volume × 8'],
+        ['Deux figures collées, on demande le périmètre', 'Somme des périmètres − 2 × côté commun'],
+        ['« combien de carrés / rectangles / triangles dans la figure »', 'Les formules de comptage, pas de comptage à la main'],
+        ['« polygone régulier », un angle intérieur', '180 × (N − 2) ÷ N'],
       ],
       traps: [
-        ['Côtés × 2 → aire × 2', 'Aire × 2² = × 4'],
+        ['Côtés × 2 → aire × 2', 'Aire × 2² = × 4, volume × 8'],
         ['Aire d\'un triangle = b × h', 'b × h ÷ 2'],
         ['Hypoténuse = a + b', 'c² = a² + b²'],
+        ['Diagonale d\'un carré de côté 5 = 5', '5√2 ≈ 7,1'],
+        ['Cercle autour d\'un carré : diamètre = côté', 'Diamètre = diagonale (c√2) ; c\'est le cercle dans le carré qui a le côté pour diamètre'],
+        ['Figures collées : somme des périmètres', 'Retire 2 fois le côté commun'],
+        ['Thalès : rapport à l\'envers', 'Le côté du petit triangle est le plus court : rapport < 1'],
       ],
-      ex: {
-        q: 'Une pièce de 48 m² a une largeur égale aux 3/4 de sa longueur. Quelle est sa diagonale ?',
-        steps: ['L × 3/4 L = 48, donc L² = 64 : L = 8 m et l = 6 m.', 'Diagonale² = 8² + 6² = 64 + 36 = 100.', 'Diagonale = 10 m (triplet 6-8-10).'],
-        a: '10 m',
-      },
+      ex: [
+        {
+          q: 'Une pièce de 48 m² a une largeur égale aux 3/4 de sa longueur. Quelle est sa diagonale ?',
+          steps: ['L × 3/4 L = 48, donc L² = 64 : L = 8 m et l = 6 m.', 'Diagonale² = 8² + 6² = 64 + 36 = 100.', 'Diagonale = 10 m (triplet 6-8-10).'],
+          a: '10 m',
+        },
+        {
+          q: 'Les segments [AF] et [BE] se coupent en C, et (AB) est parallèle à (EF). AC = 19 cm et EC = 4/20 de BC. Combien mesure CF ?',
+          steps: ['« Nœud papillon » de centre C : les triangles CEF et CBA ont les mêmes proportions.', 'Le rapport petit ÷ grand vaut CE/CB = 4/20 = 1/5.', 'CF = AC × 1/5 = 19 ÷ 5 = 3,8 cm.'],
+          a: '3,8 cm',
+        },
+        {
+          q: 'Un carré de côté 6 cm et un triangle ont le même périmètre. On colle le triangle sur un côté du carré. Quel est le périmètre de la figure ?',
+          steps: ['Périmètre du carré : 4 × 6 = 24 cm, donc le triangle fait aussi 24 cm.', 'En les collant, le côté commun de 6 cm disparaît du contour, des deux côtés.', '24 + 24 − 2 × 6 = 36 cm.'],
+          a: '36 cm',
+        },
+      ],
     },
 
     proba: {
@@ -494,7 +579,7 @@
   // cartes à réciter : les formules de l'essentiel, puis « reconnaître la question »
   const recallCards = id => {
     const f = FICHE2[id]; if (!f) return [];
-    return [...f.ess.map((e, i) => ({ id: 'e' + i, q: e.t, a: e.f, ex: e.ex })), ...f.rec.map((r, i) => ({ id: 'r' + i, q: `Si l'énoncé dit : ${r[0]}`, a: r[1] }))];
+    return [...f.ess.map((e, i) => (e.h ? null : { id: 'e' + i, q: e.t, a: e.f, ex: e.ex })).filter(Boolean), ...f.rec.map((r, i) => ({ id: 'r' + i, q: `Si l'énoncé dit : ${r[0]}`, a: r[1] }))];
   };
 
   const api = { FICHE2, recallCards };

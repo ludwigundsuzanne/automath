@@ -872,17 +872,20 @@
   function startValid(id) { curChap = id; S.prac = { ...newValid(id), from: 'chapter' }; save(); runRef = 'prac'; go('run'); }
 
   // ---------- Fiche visuelle ----------
-  const essHtml = f => `<div class="fcards">${f.ess.map(e => `<div class="fcard"><p class="fc-t">${e.t}</p><div class="fc-f">${e.f}</div><p class="fc-ex">${e.ex}</p></div>`).join('')}</div>`;
+  // une entrée { h } de l'essentiel est un sous-titre (fiches longues comme la géométrie)
+  const essHtml = f => `<div class="fcards">${f.ess.map(e => (e.h ? `<h4 class="fsub">${e.h}</h4>`
+    : `<div class="fcard"><p class="fc-t">${e.t}</p><div class="fc-f">${e.f}</div><p class="fc-ex">${e.ex}</p></div>`)).join('')}</div>`;
+  const figsOf = f => f.figs || [[f.svg, f.cap]];
   function ficheHtml(id) {
-    const f = F.FICHE2[id];
-    return `<nav class="fnav" aria-label="Sommaire de la fiche">${['L\'essentiel', 'En image', 'Reconnaître', 'Pièges', 'Exemple'].map((t, i) => `<button class="fs-c${i + 1}" data-fs="${i + 1}">${t}</button>`).join('')}</nav>
+    const f = F.FICHE2[id], exs = [].concat(f.ex);
+    return `<nav class="fnav" aria-label="Sommaire de la fiche">${['L\'essentiel', 'En image', 'Reconnaître', 'Pièges', exs.length > 1 ? 'Exemples' : 'Exemple'].map((t, i) => `<button class="fs-c${i + 1}" data-fs="${i + 1}">${t}</button>`).join('')}</nav>
       <section class="fsec fs-c1" id="fs-1"><h3 class="fh"><span>1</span>L'essentiel</h3>${essHtml(f)}</section>
-      <section class="fsec fs-c2" id="fs-2"><h3 class="fh"><span>2</span>En image</h3><div class="box fig">${f.svg}<p class="sub small">${f.cap}</p></div></section>
+      <section class="fsec fs-c2" id="fs-2"><h3 class="fh"><span>2</span>En image</h3>${figsOf(f).map(([svg, cap]) => `<div class="box fig">${svg}<p class="sub small">${cap}</p></div>`).join('')}</section>
       <section class="fsec fs-c3" id="fs-3"><h3 class="fh"><span>3</span>Reconnaître la question</h3><div class="box rq">${f.rec.map(([a, b]) => `<div class="rq-row"><span class="rq-if">${a}</span><span class="rq-then">${b}</span></div>`).join('')}</div></section>
       <section class="fsec fs-c4" id="fs-4"><h3 class="fh"><span>4</span>Les pièges</h3>${f.traps.map(([bad, good]) => `<div class="trapc"><p class="tr-bad">${ICON.x}<span>${bad}</span></p><p class="tr-good">${ICON.check}<span>${good}</span></p></div>`).join('')}</section>
-      <section class="fsec fs-c5" id="fs-5"><h3 class="fh"><span>5</span>Exemple pas à pas</h3><div class="box wex"><p class="wex-q">${f.ex.q}</p><p class="sub small">Cherche d'abord de tête, puis dévoile une étape à la fois.</p>
-        <ol class="wex-steps" id="wx">${f.ex.steps.map(s => `<li hidden>${s}</li>`).join('')}<li class="wex-a" hidden>Réponse : <b>${f.ex.a}</b></li></ol>
-        <button class="btn1 wide-btn" id="wx-next">Voir la 1re étape</button></div></section>`;
+      <section class="fsec fs-c5" id="fs-5"><h3 class="fh"><span>5</span>${exs.length > 1 ? 'Exemples' : 'Exemple'} pas à pas</h3>${exs.map(x => `<div class="box wex"><p class="wex-q">${x.q}</p><p class="sub small">Cherche d'abord de tête, puis dévoile une étape à la fois.</p>
+        <ol class="wex-steps">${x.steps.map(s => `<li hidden>${s}</li>`).join('')}<li class="wex-a" hidden>Réponse : <b>${x.a}</b></li></ol>
+        <button class="btn1 wide-btn" data-wx>Voir la 1re étape</button></div>`).join('')}</section>`;
   }
   function openFiche(id) {
     const c = chapOf(id), f = F.FICHE2[id];
@@ -899,13 +902,15 @@
     if (f) {
       $('f-recall').onclick = () => startRecall(id);
       $('scr-fiche').querySelectorAll('[data-fs]').forEach(b => { b.onclick = () => $('fs-' + b.dataset.fs).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-      const lis = [...$('wx').children]; let shown = 0;
-      $('wx-next').onclick = () => {
-        lis[shown].hidden = false; shown++;
-        const b = $('wx-next');
-        if (shown >= lis.length) b.remove();
-        else b.textContent = shown === lis.length - 1 ? 'Voir la réponse' : `Étape suivante (${shown + 1}/${lis.length - 1})`;
-      };
+      // chaque exemple se dévoile étape par étape, indépendamment des autres
+      $('scr-fiche').querySelectorAll('.wex').forEach(box => {
+        const lis = [...box.querySelectorAll('li')], b = box.querySelector('[data-wx]'); let shown = 0;
+        b.onclick = () => {
+          lis[shown].hidden = false; shown++;
+          if (shown >= lis.length) b.remove();
+          else b.textContent = shown === lis.length - 1 ? 'Voir la réponse' : `Étape suivante (${shown + 1}/${lis.length - 1})`;
+        };
+      });
     }
   }
 

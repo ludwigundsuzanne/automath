@@ -626,3 +626,8 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 .fiche2 .wex { border-left: 4px solid var(--c-ex); }
 .fiche2 .wex-steps li::marker { color: var(--c-ex); font-weight: 800; }
 .fiche2 .fig { border-left: 4px solid var(--line); }
+.fsub { grid-column: 1 / -1; margin: 6px 0 -2px; font-size: 14px; font-weight: 800; color: var(--ch-t); text-transform: uppercase; letter-spacing: .05em; }
+.fsub:first-child { margin-top: 0; }
+.fsvg .s-dash { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.fig + .fig { margin-top: 2px; }
+.fc-f { font-size: 17px; }

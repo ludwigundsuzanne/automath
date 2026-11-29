@@ -75,6 +75,37 @@ const CHECKS = {
   'ent.remain': (t, k) => { const v = nums(t), [p, r1, q, r2, m] = v.slice(1), N = num(k); let c = 0; for (let x = 1; x < 100; x++) c += x % p === r1 && x % q === r2 && x % m === 0; return c === 1 && N % p === r1 && N % q === r2 && N % m === 0; },
   'ent.digits': (t, k) => { const n = nums(t)[1]; let c = 0; for (let x = 1; x <= n; x++) c += String(x).length; return num(k) === c; },
   'salut.hand': (t, k) => { const n = nums(t)[0]; return num(k) === n * (n - 1) / 2; },
+  // géométrie (fiches 56, 57, 59, 65)
+  'geo.thales': (t, k) => {
+    const v = nums(t), x = num(k);
+    if (/milieux/.test(t)) return close(x, v[0] / 2);
+    const [small, big, side] = v; return close(x, side * small / big);
+  },
+  'geo.inscr': (t, k) => {
+    const v = nums(t);
+    if (/carré de côté/.test(t)) return close(num(k) * Math.SQRT2, Math.hypot(v[0], v[0])); // la réponse s'affiche « k√2 cm »
+    if (/cercle de rayon/.test(t)) { const side = 2 * v[0]; return close(num(k), side * side); }
+    const D = v[0], side = D / Math.SQRT2; return close(num(k), side * side);
+  },
+  'geo.solid': (t, k) => {
+    const v = nums(t), x = num(k);
+    if (/pavé/.test(t)) { const [a, b, c] = v; return /volume/.test(t) ? close(x, a * b * c) : close(x, 2 * (a * b + a * c + b * c)); }
+    if (/surface totale de/.test(t)) { const c = Math.sqrt(v[0] / 6); return close(x, c ** 3); }
+    const c = Math.round(Math.cbrt(v[0])); return c ** 3 === v[0] && close(x, 6 * c * c);
+  },
+  'geo.apar': (t, k) => { const a = nums(t).find(n => n > 4), x = num(k); return /adjacent/.test(t) ? close(x, 180 - a) : close(x, a); },
+  'geo.glue': (t, k) => {
+    const v = nums(t), x = num(k);
+    if (/équilatéral/.test(t)) { const c = v[0]; return close(x, 4 * c + 3 * c - 2 * c); }
+    if (/même périmètre/.test(t)) { const c = v[0]; return close(x, 4 * c + 4 * c - 2 * c); }
+    const [L, l] = v; return close(x, 2 * (L + l) + 4 * l - 2 * l);
+  },
+  'geo.count': (t, k) => {
+    const v = nums(t), x = num(k); let c = 0;
+    if (/quadrillage/.test(t)) { const n = v[0]; for (let s = 1; s <= n; s++) c += (n - s + 1) ** 2; return x === c; }
+    if (/colonnes/.test(t)) { const [C, L] = v; for (let a = 0; a <= C; a++) for (let b = a + 1; b <= C; b++) for (let e = 0; e <= L; e++) for (let f = e + 1; f <= L; f++) c++; return x === c; }
+    const n = v[0]; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) c++; return x === c;
+  },
 };
 
 let fails = 0, checked = 0;

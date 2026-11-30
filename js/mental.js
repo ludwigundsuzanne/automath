@@ -10,7 +10,7 @@
   }
   const saved = load();
   const state = {
-    topic: ['tb', 'cu', 'ab', 'rc', 'dv'].includes(saved.topic) ? saved.topic : 'sq',
+    topic: ['tb', 'cu', 'ab', 'rc', 'dv', 'py'].includes(saved.topic) ? saved.topic : 'sq',
     tsel: Array.isArray(saved.tsel) && saved.tsel.length ? saved.tsel : [2, 3, 4, 5, 6, 7, 8, 9],
     daily: saved.daily || { day: '', fast: 0 },          // bonnes réponses rapides du jour
     streak: saved.streak || { count: 0, last: '', best: 0 }, // last = dernier jour où l'objectif a été atteint
@@ -21,6 +21,7 @@
     ab: saved.ab || { stats: {}, best: 0, last: null },
     rc: saved.rc || { stats: {}, best: 0, last: null },
     dv: saved.dv || { stats: {}, best: 0, last: null },
+    py: saved.py || { stats: {}, best: 0, last: null },
   };
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
@@ -233,6 +234,41 @@
     },
   };
 
+  // ---------- Thème : les 5 triplets de Pythagore du manuel (et leurs multiples) ----------
+  const PY_ITEMS = ['3-4-5', '5-12-13', '6-8-10', '8-15-17', '9-12-15'];
+  const PY_MULT = { '3-4-5': [1, 1, 1, 2, 3, 10], '5-12-13': [1, 1, 1, 2, 10], '6-8-10': [1, 1, 1, 10], '8-15-17': [1, 1, 1, 2, 10], '9-12-15': [1, 1, 1, 10] };
+  const PY_BASE = { '6-8-10': '3-4-5 × 2', '9-12-15': '3-4-5 × 3' };
+  const pyT = it => it.split('-').map(Number);
+  function pyViz(v) {
+    const g = document.createElement('div');
+    g.className = 'pyviz';
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', `Triangle rectangle de côtés ${v[0]} et ${v[1]}, hypoténuse ${v[2]}`);
+    g.innerHTML = `<svg viewBox="0 0 150 100" width="150" height="100"><path d="M20 80 L130 80 L20 14 Z" fill="var(--accent-soft, #E8EEFF)" stroke="var(--accent-text, #2B59FF)" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 70 H30 V80" fill="none" stroke="var(--accent-text, #2B59FF)" stroke-width="1.5"/>
+      <text x="75" y="94" text-anchor="middle">${sp(v[1])}</text><text x="12" y="51" text-anchor="end">${sp(v[0])}</text><text x="82" y="42" font-weight="800">${sp(v[2])}</text></svg>`;
+    return g;
+  }
+  function pyTip(it, k) {
+    const [a, b, c] = pyT(it), base = PY_BASE[it];
+    let s = `<p>Côtés de l'angle droit ${a} et ${b}, hypoténuse ${c} (toujours le plus grand).${base ? ` C'est ${base}.` : ''}</p>
+      <span class="calc">${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c} = ${c}²</span>`;
+    if (k > 1) s += `<p>Ici le triplet est multiplié par ${k} : on reconnaît ${it}, puis on multiplie.</p><span class="calc">${a * k} · ${b * k} · ${c * k} = ${it} × ${k}</span>`;
+    return s;
+  }
+  const PY = {
+    noun: 'triplets', fast: 3500, items: () => PY_ITEMS, all: PY_ITEMS, card: it => ({ n: it.replace(/-/g, ' · '), v: `${pyT(it)[0] ** 2} + ${pyT(it)[1] ** 2} = ${pyT(it)[2] ** 2}` }),
+    question(it) {
+      const M = PY_MULT[it], k = M[Math.floor(Math.random() * M.length)], v = pyT(it).map(x => x * k);
+      const h = Math.random() < 0.5 ? 2 : Math.floor(Math.random() * 2); // l'hypoténuse une fois sur deux
+      const parts = v.map((x, i) => (i === h ? '?' : sp(x)));
+      return { html: `<span class="rev">${parts.join(' · ')}</span>`, text: parts.join(' · '), answer: v[h], rev: true, k };
+    },
+    explain(it, shown) {
+      const k = shown && shown.k ? shown.k : 1, v = pyT(it).map(x => x * k);
+      return { title: `${v.map(sp).join(' · ')}${k > 1 ? ` = (${it}) × ${k}` : ''}`, viz: pyViz(v), tip: pyTip(it, k) };
+    },
+  };
+
   // ---------- Thème : rangs de l'alphabet (A = 1 … Z = 26), dans les deux sens ----------
   const AB_ITEMS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const rank = L => L.charCodeAt(0) - 64;
@@ -300,9 +336,9 @@
       };
     },
   };
-  const TOPICS = { sq: SQ, cu: CU, tb: TB, ab: AB, rc: RC, dv: DV };
-  const NAMES = { sq: 'carrés', cu: 'cubes', tb: 'tables', ab: 'lettres', rc: 'carrés ou cubes', dv: 'critères de divisibilité' };
-  const TITLES = { sq: 'Carrés', cu: 'Cubes', tb: 'Tables', ab: 'Alphabet', rc: 'Carré ou cube ?', dv: 'Divisible par ?' };
+  const TOPICS = { sq: SQ, cu: CU, tb: TB, ab: AB, rc: RC, dv: DV, py: PY };
+  const NAMES = { sq: 'carrés', cu: 'cubes', tb: 'tables', ab: 'lettres', rc: 'carrés ou cubes', dv: 'critères de divisibilité', py: 'triplets de Pythagore' };
+  const TITLES = { sq: 'Carrés', cu: 'Cubes', tb: 'Tables', ab: 'Alphabet', rc: 'Carré ou cube ?', dv: 'Divisible par ?', py: 'Triplets de Pythagore' };
   const isList = () => state.topic !== 'tb'; // carrés, cubes, alphabet : une case par élément
   const T = () => TOPICS[state.topic];
 
@@ -573,7 +609,7 @@
   $('c-again').addEventListener('click', startChrono);
 
   // ---------- Révision ----------
-  const selected = { sq: '17', cu: '12', tb: '7x8', ab: 'R', rc: '729', dv: '9' };
+  const selected = { sq: '17', cu: '12', tb: '7x8', ab: 'R', rc: '729', dv: '9', py: '5-12-13' };
   function renderDetail() {
     const d = $('detail');
     const e = T().explain(selected[state.topic]);
@@ -588,7 +624,7 @@
     const isSq = isList();
     $('rstats').innerHTML = `Sus par cœur, vite et sans erreur : <b>${T().all.filter(it => st(it).box >= 4).length}/${T().all.length}</b>`;
     $('sq-list').hidden = !isSq;
-    for (const t of ['sq', 'cu', 'tb', 'ab', 'rc', 'dv']) $('tricks-' + t).hidden = t !== state.topic;
+    for (const t of ['sq', 'cu', 'tb', 'ab', 'rc', 'dv', 'py']) $('tricks-' + t).hidden = t !== state.topic;
     $('tb-rev').hidden = isSq; $('rnote').hidden = isSq;
     if (isSq) {
       $('sq-list').innerHTML = T().all.map(it => { const c = T().card(it);
@@ -654,7 +690,8 @@
     $('m-title').textContent = TITLES[t];
     $('sq-list').classList.toggle('ab', t === 'ab');
     $('sq-list').classList.toggle('rc', t === 'rc');
-    $('sq-list').classList.toggle('dv', t === 'dv');
+    $('sq-list').classList.toggle('dv', t === 'dv' || t === 'py');
+    $('sq-list').classList.toggle('py', t === 'py');
     streak = 0; retry = null; train.item = null;
     $('t-hint').textContent = defaultHint();
     renderChips(); syncChips();

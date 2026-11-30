@@ -334,7 +334,7 @@
         { t: 'Isocèle et équilatéral', f: 'équilatéral de côté c :<br>hauteur = c√3 ÷ 2 · aire = c²√3 ÷ 4', ex: 'côté 6 → hauteur 3√3 ≈ 5,2 · la bissectrice d\'un isocèle le coupe en 2 aires égales' },
         { h: 'Pythagore' },
         { t: 'Le théorème (et sa réciproque)', f: 'a² + b² = c²<br>c = hypoténuse, le plus grand côté', ex: 'hypoténuse 17, un côté 8 → 289 − 64 = 225 → 15' },
-        { t: 'Les 5 triplets du manuel', f: '3-4-5 · 5-12-13 · 6-8-10<br>8-15-17 · 9-12-15', ex: 'et leurs multiples : 30-40-50, 10-24-26…' },
+        { t: 'Les 5 triplets du manuel', f: '3-4-5 · 5-12-13 · 6-8-10<br>8-15-17 · 9-12-15', ex: 'et leurs multiples : 30-40-50, 10-24-26… À entraîner dans Réflexes → Triplets de Pythagore' },
         { h: 'Quadrilatères et volumes' },
         { t: 'Aires', f: 'trapèze (B + b) × h ÷ 2 · parallélogramme base × h<br>losange D × d ÷ 2 · rectangle L × l · carré c²', ex: 'losange de diagonales 10 et 6 → 30' },
         { t: 'Périmètres et diagonale', f: 'rectangle 2 × (L + l) · carré et losange 4 × c<br>diagonale d\'un carré = c√2', ex: 'carré de côté 5 → diagonale 5√2 ≈ 7,1' },

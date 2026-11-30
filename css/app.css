@@ -638,3 +638,9 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 .sq-list.dv .n { font-size: 15px; font-weight: 800; color: var(--ink); }
 
 .fsvg .s-acc-tri { fill: var(--accent); }
+
+/* Réflexe : triplets de Pythagore */
+.pyviz svg { display: block; overflow: visible; }
+.pyviz text { font-family: var(--f-num); font-size: 14px; font-weight: 700; fill: var(--ink); }
+.sq-list.py { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#tricks-py code { white-space: nowrap; }

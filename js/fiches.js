@@ -549,6 +549,7 @@
         { t: 'Restes de divisions', f: 'teste les réponses, une condition après l\'autre', ex: 'reste 1 par 2, 3 et 4, et multiple de 5 → 25' },
         { t: 'Compter les chiffres', f: '1 à 9 : 9 · 10 à 99 : 180 · 100 à 999 : 2 700', ex: 'de 1 à 120 : 9 + 180 + 21 × 3 = 252 chiffres' },
         { t: 'Compter des entiers', f: 'de A à B inclus : B − A + 1', ex: 'de 15 à 40 : 26 entiers' },
+        { t: 'Critères de divisibilité', f: '2 : pair · 5 : 0 ou 5 · 4 : 2 derniers · 8 : 3 derniers<br>3 et 9 : somme des chiffres · 11 : + − + −<br>6 = 2 et 3 · 12 = 3 et 4 · 15 = 3 et 5', ex: '2 754 : 2 + 7 + 5 + 4 = 18 → divisible par 9 (et par 3)' },
       ],
       svg: svg(320, 104, `
         <text class="s-lbl" x="52" y="24">b</text><text class="s-lbl" x="52" y="58">31 − 5b</text><text class="s-lbl" x="52" y="92">a</text>
@@ -562,11 +563,13 @@
         ['« le reste de la division par… »', 'Teste les réponses condition par condition'],
         ['« combien de chiffres pour numéroter… »', '9, puis 180, puis 2 700 par tranche'],
         ['« entre 15 et 40 inclus »', 'B − A + 1'],
+        ['Une grosse fraction à simplifier, ou « lequel est un multiple de… »', 'Les critères de divisibilité : somme des chiffres, derniers chiffres'],
       ],
       traps: [
         ['De 15 à 40 : 25 entiers', '40 − 15 + 1 = 26'],
         ['Garder une solution non entière', 'Élimine-la : on ne compte pas 4,5 personnes'],
         ['S\'arrêter au premier cas trouvé', 'Il peut y en avoir plusieurs : liste jusqu\'au bout (b = 2 et b = 5)'],
+        ['Divisible par 12 car divisible par 2 et par 6', 'Il faut 3 et 4 : 18 est divisible par 2 et par 6, mais pas par 12'],
       ],
       ex: {
         q: 'Le produit de deux entiers vaut 96 et leur différence 20. Que vaut leur somme ?',

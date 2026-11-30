@@ -709,6 +709,51 @@
     n * k ** 3, [[n * k, 'formule', 'Le volume est multiplié par k³, pas par k.'], [n * k * k, 'formule', 'k², c\'est pour les aires.'], [n * 3 * k, 'calc', 'Tu as multiplié par 3k au lieu de k³.']], { step: n, min: 1, dp: 0 });
   });
 
+
+  // ===== Critères de divisibilité =====
+  const DCOMBO = { 6: [2, 3], 12: [3, 4], 15: [3, 5], 18: [2, 9], 36: [4, 9] };
+  const dsum = n => String(n).split('').reduce((a, b) => a + +b, 0);
+  // pourquoi n est (ou n'est pas) divisible par d, en une phrase
+  function divWhy(n, d) {
+    if (DCOMBO[d]) return DCOMBO[d].map(x => divWhy(n, x)).join(' ; ');
+    if (d === 2) return `dernier chiffre ${n % 10} ${n % 2 ? 'impair' : 'pair'}`;
+    if (d === 5) return `finit par ${n % 10}`;
+    if (d === 3 || d === 9) return `somme des chiffres ${dsum(n)}${dsum(n) % d ? `, pas un multiple de ${d}` : `, multiple de ${d}`}`;
+    if (d === 4 || d === 25) return `2 derniers chiffres ${String(n % 100).padStart(2, '0')}${(n % 100) % d ? `, pas un multiple de ${d}` : `, multiple de ${d}`}`;
+    if (d === 8) return `3 derniers chiffres ${String(n % 1000).padStart(3, '0')}${(n % 1000) % 8 ? ', pas un multiple de 8' : ', multiple de 8'}`;
+    if (d === 11) { const s = String(n).split('').reduce((a, b, i) => a + (i % 2 ? -b : +b), 0); return `somme alternée ${nf(s)}${s % 11 ? ', pas un multiple de 11' : ', multiple de 11'}`; }
+    return n % d ? `${nf(n)} = ${d} × ${Math.floor(n / d)} + ${n % d}` : `${nf(n)} = ${d} × ${n / d}`;
+  }
+  def('ent.divis', 'ent', 1, 'Critères de divisibilité', 'divis', d => {
+    const D = pick(d === 1 ? [3, 4, 5, 9] : d === 2 ? [4, 6, 8, 9, 11, 25] : [7, 11, 12, 15, 18, 36]);
+    const ans = D * int(Math.ceil(1000 / D), Math.floor(9999 / D));
+    // pièges : des voisins du bon nombre (somme des chiffres à ±1, dernier chiffre décalé…), jamais divisibles
+    const traps = [];
+    for (let k = 1; traps.length < 4 && k < 50; k++) {
+      for (const x of [ans + k, ans - k, ans + 10 * k, ans - 9 * k]) {
+        if (traps.length < 4 && x >= 1000 && x <= 9999 && x % D && !traps.includes(x)) traps.push(x);
+      }
+    }
+    return numQ({ text: `Lequel de ces nombres est divisible par ${D} ?`,
+      exp: E({ r: `<p>${nf(ans)} : ${divWhy(ans, D)}.</p>`, p: DCOMBO[D] ? `<p>${D} = ${DCOMBO[D].join(' × ')} : il faut les <b>deux</b> critères à la fois.</p>` : '<p>Applique le critère au nombre entier, pas seulement au dernier chiffre (sauf pour 2, 5 et 10).</p>' }) },
+    ans, traps.map(x => [x, 'methode', `${nf(x)} : ${divWhy(x, D)}.`]), { min: 1, dp: 0 });
+  });
+  def('frac.simp', 'frac', 1, 'Simplifier une fraction', 'divis', d => {
+    const [p, q] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [4, 7], [5, 7], [5, 8], [7, 9], [3, 7], [2, 7], [7, 8], [4, 9]]);
+    const k = pick(d === 1 ? [3, 5, 6, 9, 10] : d === 2 ? [9, 12, 15, 18, 25] : [21, 27, 36, 45, 63, 99]), a = p * k, b = q * k;
+    const hints = [];
+    if (a % 9 === 0 && b % 9 === 0) hints.push(`sommes des chiffres ${dsum(a)} et ${dsum(b)} : ÷ 9`);
+    else if (a % 3 === 0 && b % 3 === 0) hints.push(`sommes des chiffres ${dsum(a)} et ${dsum(b)} : ÷ 3`);
+    if (a % 5 === 0 && b % 5 === 0) hints.push('les deux finissent par 0 ou 5 : ÷ 5');
+    if (a % 2 === 0 && b % 2 === 0) hints.push('les deux sont pairs : ÷ 2');
+    if (a % 11 === 0 && b % 11 === 0) hints.push('sommes alternées multiples de 11 : ÷ 11');
+    if (a % 7 === 0 && b % 7 === 0) hints.push('tous deux multiples de 7 : ÷ 7');
+    return fracQ({ text: `Simplifie au maximum la fraction ${a}/${b}.`,
+      exp: E({ r: `<p>Critères : ${hints.join(' ; ')}. En tout, on divise en haut et en bas par ${k} : ${a}/${b} = ${fr(p, q)}.</p>`, p: '<p>Continue tant qu\'un critère marche encore : la réponse est la fraction irréductible.</p>' }) },
+    [p, q], [[[q, p], 'calc', 'Fraction à l\'envers : le numérateur est le plus petit.'], [[p + 1, q], 'calc', 'Erreur de division : vérifie en multipliant.'], [[p, q + 1], 'calc', 'Erreur de division : vérifie en multipliant.']].filter(x => x[0][0] !== x[0][1]),
+    i => [[p + i, q + i], [p, q + i + 1]].filter(f => f[0] !== f[1]));
+  });
+
   // Thalès (fiche 59) : une parallèle découpe un petit triangle aux mêmes proportions
   const RATIOS = [[1, 2], [1, 3], [2, 3], [3, 4], [2, 5], [3, 5], [1, 4], [1, 5]];
   def('geo.thales', 'geo', 3, 'Théorème de Thalès', 'thales', d => {
@@ -1215,6 +1260,7 @@
     { id: 'samepow', chap: 'pui', title: 'Comparer des puissances', rule: 'Ramène tout au même exposant (ou à la même base).', ex: '2³⁰ = 8¹⁰ < 3²⁰ = 9¹⁰' },
     { id: 'sqrtsimp', chap: 'pui', title: 'Simplifier une racine', rule: 'Sors le plus grand carré parfait : √(a² × b) = a√b. Et √a + √b ≠ √(a + b).', ex: '√50 = √(25 × 2) = 5√2' },
     { id: 'diophant', chap: 'ent', title: 'Équations à solutions entières', rule: 'Fais varier l\'inconnue au plus gros coefficient et garde les cas où le reste tombe juste.', ex: '3x + 5y = 34 : y = 2 → x = 8 ; y = 5 → x = 3' },
+    { id: 'divis', chap: 'ent', title: 'Critères de divisibilité', rule: '2 : pair · 5 : finit par 0 ou 5 · 3 et 9 : somme des chiffres · 4 : 2 derniers chiffres · 8 : 3 derniers · 25 : 00, 25, 50, 75 · 11 : somme alternée + − + −. 6 = 2 et 3, 12 = 3 et 4, 15 = 3 et 5.', ex: '378/567 : sommes 18 et 18 → ÷ 9 → 42/63 = 2/3' },
     { id: 'remainders', chap: 'ent', title: 'Restes de divisions', rule: 'Teste les réponses une condition après l\'autre, ou parcours les multiples de la condition « sans reste ».', ex: 'Reste 2 par 3, reste 4 par 5, multiple de 7 : 14 ✓' },
     { id: 'digitcount', chap: 'ent', title: 'Compter des chiffres', rule: '1 à 9 : 9 chiffres ; 10 à 99 : 180 ; 100 à 999 : 2 700 ; puis 4 par nombre.', ex: 'De 1 à 1 253 : 9 + 180 + 2 700 + 254 × 4 = 3 905' },
     { id: 'pow10', chap: 'pui', title: 'Puissances de 10', rule: 'Multiplie les chiffres, puis compte zéros et décimales : 10ᵖ × 10ᵠ = 10ᵖ⁺ᵠ.', ex: '0,003 × 4 000 = 12' },

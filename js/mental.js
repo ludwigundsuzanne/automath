@@ -10,7 +10,7 @@
   }
   const saved = load();
   const state = {
-    topic: ['tb', 'cu', 'ab', 'rc'].includes(saved.topic) ? saved.topic : 'sq',
+    topic: ['tb', 'cu', 'ab', 'rc', 'dv'].includes(saved.topic) ? saved.topic : 'sq',
     tsel: Array.isArray(saved.tsel) && saved.tsel.length ? saved.tsel : [2, 3, 4, 5, 6, 7, 8, 9],
     daily: saved.daily || { day: '', fast: 0 },          // bonnes réponses rapides du jour
     streak: saved.streak || { count: 0, last: '', best: 0 }, // last = dernier jour où l'objectif a été atteint
@@ -20,6 +20,7 @@
     cu: saved.cu || { stats: {}, best: 0, last: null },
     ab: saved.ab || { stats: {}, best: 0, last: null },
     rc: saved.rc || { stats: {}, best: 0, last: null },
+    dv: saved.dv || { stats: {}, best: 0, last: null },
   };
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
@@ -160,11 +161,75 @@
     noun: 'nombres', fast: 3000, items: () => RC_ITEMS, all: RC_ALL, noGrid: true,
     bias: it => (RC_ALL.includes(it) ? 2 : 1), // autant de vrais carrés ou cubes que de pièges
     card: it => ({ n: rcName(+it), v: sp(+it) }),
-    question(it) { const x = +it; return { html: `<span class="rev">${sp(x)}</span>`, text: sp(x), answer: rcKind(x), choice: true }; },
+    question(it) { const x = +it; return { html: `<span class="rev">${sp(x)}</span>`, text: sp(x), answer: rcKind(x), choice: true, opts: RC_CHOICES }; },
     explain(it) {
       const x = +it, k = rcKind(x), el = document.createElement('div');
       el.className = 'rcviz'; el.textContent = k === 'Aucun' ? '✕' : rcName(x);
       return { title: k === 'Aucun' ? `${sp(x)} : ni carré ni cube` : `${sp(x)} = ${rcName(x)}`, viz: el, tip: rcTip(x) };
+    },
+  };
+
+  // ---------- Thème : critères de divisibilité ----------
+  // une case par diviseur ; chaque question tire un nombre, divisible une fois sur deux, sinon voisin d'un multiple (piège)
+  const DV_ITEMS = ['2', '3', '4', '5', '6', '7', '8', '9', '11', '12', '15', '25'];
+  const DV_SHORT = { 2: 'pair', 3: 'Σ chiffres', 4: '2 derniers', 5: '0 ou 5', 6: '2 et 3', 7: '− 2 × unité', 8: '3 derniers', 9: 'Σ chiffres', 11: '+ − + −', 12: '3 et 4', 15: '3 et 5', 25: '00 25 50 75' };
+  const DV_RULE = {
+    2: 'Divisible par 2 si le dernier chiffre est pair (0, 2, 4, 6, 8).',
+    3: 'Divisible par 3 si la somme des chiffres est un multiple de 3.',
+    4: 'Divisible par 4 si le nombre formé par les 2 derniers chiffres est un multiple de 4.',
+    5: 'Divisible par 5 s\'il finit par 0 ou par 5.',
+    6: 'Divisible par 6 s\'il est divisible par 2 <b>et</b> par 3.',
+    7: 'Divisible par 7 : retire 2 fois le chiffre des unités au reste du nombre, et recommence jusqu\'à un petit nombre.',
+    8: 'Divisible par 8 si le nombre formé par les 3 derniers chiffres est un multiple de 8.',
+    9: 'Divisible par 9 si la somme des chiffres est un multiple de 9.',
+    11: 'Divisible par 11 si la somme alternée des chiffres (+ − + −…) vaut 0 ou un multiple de 11.',
+    12: 'Divisible par 12 s\'il est divisible par 3 <b>et</b> par 4.',
+    15: 'Divisible par 15 s\'il est divisible par 3 <b>et</b> par 5.',
+    25: 'Divisible par 25 s\'il finit par 00, 25, 50 ou 75.',
+  };
+  const DV_EX = { 2: 3748, 3: 2451, 4: 3116, 5: 4275, 6: 1254, 7: 343, 8: 5136, 9: 7281, 11: 2728, 12: 1716, 15: 4515, 25: 3175 };
+  const DV_COMBO = { 6: [2, 3], 12: [3, 4], 15: [3, 5] };
+  const digs = n => String(n).split('').map(Number);
+  const pad2 = (n, k) => String(n % 10 ** k).padStart(Math.min(k, String(n).length), '0');
+  // le critère appliqué au nombre : une ligne de calcul par critère simple
+  function dvLines(n, d) {
+    if (DV_COMBO[d]) return DV_COMBO[d].flatMap(x => dvLines(n, x));
+    const ok = n % d === 0, yes = ok ? '✓' : '✗';
+    if (d === 2) return [`Dernier chiffre ${n % 10} : ${n % 2 ? 'impair' : 'pair'} ${yes}`];
+    if (d === 5) return [`Dernier chiffre ${n % 10} : ${[0, 5].includes(n % 10) ? '0 ou 5' : 'ni 0 ni 5'} ${yes}`];
+    if (d === 3 || d === 9) { const g = digs(n), s = g.reduce((a, b) => a + b, 0); return [`${g.join(' + ')} = ${s} : ${s % d ? `pas un multiple de ${d}` : `multiple de ${d}`} ${yes}`]; }
+    if (d === 4 || d === 25) { const t = pad2(n, 2); return [`2 derniers chiffres : ${t} → ${+t % d ? `pas un multiple de ${d}` : `multiple de ${d}`} ${yes}`]; }
+    if (d === 8) { const t = pad2(n, 3); return [`3 derniers chiffres : ${t} → ${+t % 8 ? 'pas un multiple de 8' : `8 × ${+t / 8}`} ${yes}`]; }
+    if (d === 11) { const g = digs(n), s = g.reduce((a, b, i) => a + (i % 2 ? -b : b), 0); return [`${g.map((x, i) => (i ? (i % 2 ? ' − ' : ' + ') : '') + x).join('')} = ${String(s).replace('-', '−')} : ${s % 11 ? 'pas un multiple de 11' : (s ? 'multiple de 11' : '0')} ${yes}`]; }
+    const out = []; let x = n;
+    while (Math.abs(x) >= 70) { const a = Math.trunc(x / 10), u = Math.abs(x % 10), y = a - 2 * u; out.push(`${sp(x)} → ${sp(a)} − 2 × ${u} = ${String(y).replace('-', '−')}`); x = y; }
+    out.push(`${String(x).replace('-', '−')} : ${x % 7 ? 'pas un multiple de 7' : `7 × ${String(x / 7).replace('-', '−')}`} ${yes}`);
+    return out;
+  }
+  function dvNumber(d) {
+    const hi = d === 7 ? 999 : 9999, lo = d === 7 ? 100 : 1000, mult = () => d * (Math.ceil(lo / d) + Math.floor(Math.random() * (Math.floor(hi / d) - Math.ceil(lo / d) + 1)));
+    if (Math.random() < 0.5) return mult();
+    if (DV_COMBO[d] && Math.random() < 0.6) {
+      // piège : divisible par un seul des deux critères
+      const [a, b] = DV_COMBO[d], f = Math.random() < 0.5 ? a : b;
+      let n; do { n = f * (Math.ceil(lo / f) + Math.floor(Math.random() * (Math.floor(hi / f) - Math.ceil(lo / f)))); } while (n % d === 0);
+      return n;
+    }
+    let n; do { n = mult() + [1, -1, 2, -2, 3, 10, -9][Math.floor(Math.random() * 7)]; } while (n % d === 0 || n < lo || n > hi);
+    return n;
+  }
+  const DV_OPTS = ['Oui', 'Non'];
+  const DV = {
+    noun: 'critères', fast: 4000, items: () => DV_ITEMS, all: DV_ITEMS, card: it => ({ n: `÷ ${it}`, v: DV_SHORT[it] }),
+    question(it) {
+      const d = +it, n = dvNumber(d);
+      return { html: `<span class="rev">${sp(n)}</span><span class="dvq">÷ ${d} ?</span>`, text: `${sp(n)} divisible par ${d} ?`, answer: n % d === 0 ? 'Oui' : 'Non', choice: true, opts: DV_OPTS, num: n };
+    },
+    explain(it, shown) {
+      const d = +it, n = shown && shown.num ? shown.num : DV_EX[d], ok = n % d === 0, el = document.createElement('div');
+      el.className = 'rcviz'; el.textContent = `÷ ${d}`;
+      return { title: `${sp(n)} ${ok ? 'est' : 'n\'est pas'} divisible par ${d}`, viz: el,
+        tip: `<p>${DV_RULE[d]}</p>${dvLines(n, d).map(l => `<span class="calc">${l}</span>`).join('')}` };
     },
   };
 
@@ -235,9 +300,9 @@
       };
     },
   };
-  const TOPICS = { sq: SQ, cu: CU, tb: TB, ab: AB, rc: RC };
-  const NAMES = { sq: 'carrés', cu: 'cubes', tb: 'tables', ab: 'lettres', rc: 'carrés ou cubes' };
-  const TITLES = { sq: 'Carrés', cu: 'Cubes', tb: 'Tables', ab: 'Alphabet', rc: 'Carré ou cube ?' };
+  const TOPICS = { sq: SQ, cu: CU, tb: TB, ab: AB, rc: RC, dv: DV };
+  const NAMES = { sq: 'carrés', cu: 'cubes', tb: 'tables', ab: 'lettres', rc: 'carrés ou cubes', dv: 'critères de divisibilité' };
+  const TITLES = { sq: 'Carrés', cu: 'Cubes', tb: 'Tables', ab: 'Alphabet', rc: 'Carré ou cube ?', dv: 'Divisible par ?' };
   const isList = () => state.topic !== 'tb'; // carrés, cubes, alphabet : une case par élément
   const T = () => TOPICS[state.topic];
 
@@ -343,13 +408,19 @@
   }
 
   function makeChoicePad(el, quiz) {
-    el.innerHTML = RC_CHOICES.map((c, i) => `<button data-c="${c}"><small>${i + 1}</small>${c}</button>`).join('');
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) quiz.pickChoice(b.dataset.c); });
   }
 
   function Quiz({ q, ans, card, pad, lpad, cpad, onResult }) {
     this.item = null; this.shown = null; this.buf = ''; this.locked = false; this.t0 = 0;
-    this.syncPad = () => { const s = this.shown || {}; pad.hidden = !!(s.letter || s.choice); lpad.hidden = !s.letter; cpad.hidden = !s.choice; };
+    this.syncPad = () => {
+      const s = this.shown || {};
+      pad.hidden = !!(s.letter || s.choice); lpad.hidden = !s.letter; cpad.hidden = !s.choice;
+      if (s.choice && cpad.dataset.k !== s.opts.join('|')) {
+        cpad.dataset.k = s.opts.join('|');
+        cpad.innerHTML = s.opts.map((c, i) => `<button data-c="${c}"><small>${i + 1}</small>${c}</button>`).join('');
+      }
+    };
     this.hidePads = () => { pad.hidden = true; lpad.hidden = true; cpad.hidden = true; };
     this.pickChoice = c => { if (this.locked || !this.shown.choice) return; this.buf = c; ans.textContent = c; this.submit(); };
     this.next = () => {
@@ -364,7 +435,7 @@
       if (this.onShow) this.onShow(this.item);
     };
     this.digit = d => {
-      if (this.shown.choice) { const c = RC_CHOICES[+d - 1]; if (c) this.pickChoice(c); return; }
+      if (this.shown.choice) { const c = this.shown.opts[+d - 1]; if (c) this.pickChoice(c); return; }
       if (this.locked || this.shown.letter || this.buf.length >= 4) return;
       if (this.buf === '' && d === '0') return;
       this.buf += d; ans.textContent = this.buf;
@@ -502,7 +573,7 @@
   $('c-again').addEventListener('click', startChrono);
 
   // ---------- Révision ----------
-  const selected = { sq: '17', cu: '12', tb: '7x8', ab: 'R', rc: '729' };
+  const selected = { sq: '17', cu: '12', tb: '7x8', ab: 'R', rc: '729', dv: '9' };
   function renderDetail() {
     const d = $('detail');
     const e = T().explain(selected[state.topic]);
@@ -517,7 +588,7 @@
     const isSq = isList();
     $('rstats').innerHTML = `Sus par cœur, vite et sans erreur : <b>${T().all.filter(it => st(it).box >= 4).length}/${T().all.length}</b>`;
     $('sq-list').hidden = !isSq;
-    for (const t of ['sq', 'cu', 'tb', 'ab', 'rc']) $('tricks-' + t).hidden = t !== state.topic;
+    for (const t of ['sq', 'cu', 'tb', 'ab', 'rc', 'dv']) $('tricks-' + t).hidden = t !== state.topic;
     $('tb-rev').hidden = isSq; $('rnote').hidden = isSq;
     if (isSq) {
       $('sq-list').innerHTML = T().all.map(it => { const c = T().card(it);
@@ -583,6 +654,7 @@
     $('m-title').textContent = TITLES[t];
     $('sq-list').classList.toggle('ab', t === 'ab');
     $('sq-list').classList.toggle('rc', t === 'rc');
+    $('sq-list').classList.toggle('dv', t === 'dv');
     streak = 0; retry = null; train.item = null;
     $('t-hint').textContent = defaultHint();
     renderChips(); syncChips();

@@ -75,6 +75,13 @@ const CHECKS = {
   'ent.remain': (t, k) => { const v = nums(t), [p, r1, q, r2, m] = v.slice(1), N = num(k); let c = 0; for (let x = 1; x < 100; x++) c += x % p === r1 && x % q === r2 && x % m === 0; return c === 1 && N % p === r1 && N % q === r2 && N % m === 0; },
   'ent.digits': (t, k) => { const n = nums(t)[1]; let c = 0; for (let x = 1; x <= n; x++) c += String(x).length; return num(k) === c; },
   'salut.hand': (t, k) => { const n = nums(t)[0]; return num(k) === n * (n - 1) / 2; },
+  'moy.bary': (t, k) => { const [a, b, m] = nums(t), [p, q] = k.split('/').map(Number), x = p / q; return close(x * a + (1 - x) * b, m); },
+  'moy.mix': (t, k) => {
+    const v = nums(t), x = num(k);
+    const [a, b, N, m] = /solution/.test(t) ? [v[0], v[1], v[2], v[3]] : [v[2], v[3], v[0], v[1]];
+    return close(x * a + (N - x) * b, N * m);
+  },
+  'moy.baryinv': (t, k) => { const [p, q, a, b] = nums(t); return close(num(k), p / q * a + (1 - p / q) * b); },
   'ent.divis': (t, k) => { const D = nums(t)[0]; return num(k) % D === 0; },
   'frac.simp': (t, k) => { const [a, b] = t.match(/(\d+)\/(\d+)/).slice(1).map(Number), [p, q] = k.split('/').map(Number); return a * q === b * p && gcd(p, q) === 1; },
   // géométrie (fiches 56, 57, 59, 65)

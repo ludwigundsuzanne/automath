@@ -162,15 +162,17 @@
     },
 
     moy: {
-      time: '4 min',
+      time: '6 min',
       ess: [
         { t: 'Moyenne et somme : les deux sens', f: 'moyenne = somme ÷ nombre<br>somme = moyenne × nombre', ex: '5 notes de moyenne 12 → somme 60' },
         { t: 'Fusionner deux groupes : additionne les sommes', f: '(n₁ × m₁ + n₂ × m₂) ÷ (n₁ + n₂)', ex: '10 élèves à 12 et 30 à 16 → (120 + 480) ÷ 40 = 15' },
         { t: 'Note nécessaire', f: 'somme visée − somme déjà obtenue', ex: '4 notes de moyenne 11, viser 12 sur 5 → 60 − 44 = 16' },
         { t: 'Nombres régulièrement espacés', f: 'moyenne = terme du milieu = (premier + dernier) ÷ 2', ex: '5 entiers consécutifs de somme 85 → milieu 17 : de 15 à 19' },
         { t: 'Méthode des écarts', f: 'moyenne = référence + moyenne des écarts', ex: '98, 103, 101, 102 : écarts à 100 = +4 au total → 100 + 1 = 101' },
+        { t: 'Barycentre : les mélanges', f: 'effectif de a ÷ effectif de b<br>= (b − m) ÷ (m − a)', ex: 'garçons 10, filles 16, classe 12 → 4 ÷ 2 : 2 garçons pour 1 fille' },
+        { t: 'Barycentre dans l\'autre sens', f: 'm = a + (part de b) × (b − a)', ex: '1/4 à 8 et 3/4 à 16 → 8 + 3/4 × 8 = 14' },
       ],
-      svg: svg(320, 142, `
+      figs: [[svg(320, 142, `
         <line class="s-ln" x1="34" y1="70" x2="300" y2="70"/><text class="s-lbl" x="28" y="74">100</text>
         <rect class="s-hl" x="62" y="70" width="36" height="24"/><text class="s-t" x="80" y="108">98 (−2)</text>
         <rect class="s-fill" x="122" y="34" width="36" height="36"/><text class="s-t" x="140" y="28">103 (+3)</text>
@@ -178,24 +180,43 @@
         <rect class="s-fill" x="242" y="46" width="36" height="24"/><text class="s-t" x="260" y="40">102 (+2)</text>
         <text class="s-t" x="160" y="126">somme des écarts : −2 + 3 + 1 + 2 = +4</text>
         <text class="s-t s-acc" x="160" y="142">moyenne = 100 + 4 ÷ 4 = 101</text>`, 'Quatre valeurs autour de 100 : écarts moins 2, plus 3, plus 1, plus 2. Somme des écarts plus 4, moyenne 101'),
-      cap: 'Prends une valeur ronde proche des données : il ne reste que de petits écarts à additionner.',
+        'Méthode des écarts : prends une valeur ronde proche des données, il ne reste que de petits écarts à additionner.'],
+      [svg(320, 120, `
+        <text class="s-t" x="40" y="16">a = 10</text><text class="s-t s-acc" x="120" y="16">m = 12</text><text class="s-t" x="280" y="16">b = 16</text>
+        <line class="s-road" x1="40" y1="46" x2="280" y2="46"/>
+        <circle class="s-dot" cx="40" cy="46" r="7"/><circle class="s-dot2" cx="280" cy="46" r="7"/>
+        <path class="s-acc-tri" d="M120 36L112 24H128Z"/>
+        <text class="s-t" x="80" y="38">écart 2</text><text class="s-t" x="200" y="38">écart 4</text>
+        ${[0, 1, 2, 3].map(i => `<rect class="s-fill" x="28" y="${58 + i * 11}" width="24" height="9" rx="2"/>`).join('')}
+        ${[0, 1].map(i => `<rect class="s-soft" x="268" y="${58 + i * 11}" width="24" height="9" rx="2"/>`).join('')}
+        <text class="s-t" x="40" y="116">4 parts</text><text class="s-t" x="280" y="116">2 parts</text>
+        <text class="s-t s-acc" x="160" y="84">poids inversés</text><text class="s-t s-acc" x="160" y="100">aux écarts</text>`, 'Sur une règle, a égale 10, m égale 12, b égale 16. L\'écart de a à m vaut 2, de m à b vaut 4 : a pèse 4 parts, b pèse 2 parts'),
+        'Barycentre : la moyenne m tombe plus près du groupe le plus nombreux. Chaque groupe pèse l\'écart de l\'autre côté : 4 parts pour a (écart 2), 2 parts pour b (écart 4).']],
       rec: [
         ['« la moyenne de l\'ensemble des deux groupes »', 'Additionne les sommes, divise par l\'effectif total'],
         ['« quelle note doit-il obtenir pour… »', 'Somme visée − somme déjà obtenue'],
         ['« nombres consécutifs », « de 2 en 2 »', 'La moyenne est le terme du milieu'],
         ['« coefficient », « pondérée »', 'Σ (note × coef) ÷ Σ coef'],
         ['Des valeurs proches (98, 103, 101…)', 'Écarts à une valeur ronde'],
+        ['On connaît la moyenne de chaque groupe et du total, on demande une part ou un effectif', 'Barycentre : (b − m) ÷ (m − a)'],
+        ['« on mélange » deux prix ou deux concentrations', 'Barycentre : chaque produit pèse l\'écart de l\'autre côté'],
       ],
       traps: [
         ['Moyenne de deux groupes = moyenne des deux moyennes', 'Faux si les effectifs diffèrent : 10 à 12 et 30 à 16 → 15, pas 14'],
         ['Une 5e note de 15 sur une moyenne de 12 → (12 + 15) ÷ 2', '(4 × 12 + 15) ÷ 5 = 63 ÷ 5 = 12,6'],
         ['Coefficient 2 : la note compte une fois', 'Elle compte deux fois : (14 × 2 + 8) ÷ 3 = 12'],
+        ['La moyenne du mélange est au milieu des deux', 'Seulement à effectifs égaux : elle penche vers le groupe le plus nombreux'],
+        ['Barycentre : le groupe le plus éloigné de m est le plus nombreux', 'C\'est l\'inverse : le plus proche de m est le plus nombreux'],
       ],
-      ex: {
+      ex: [{
         q: 'Une classe de 25 élèves a 12 de moyenne. Les 10 garçons ont 9 de moyenne. Quelle est la moyenne des filles ?',
         steps: ['Somme de la classe : 25 × 12 = 300.', 'Somme des garçons : 10 × 9 = 90, donc somme des filles : 300 − 90 = 210.', 'Il y a 25 − 10 = 15 filles : 210 ÷ 15 = 14.'],
         a: '14',
-      },
+      }, {
+        q: 'On veut 30 kg de café à 10 €/kg en mélangeant un café à 8 €/kg et un café à 14 €/kg. Combien de kg du café à 8 € ?',
+        steps: ['Écarts à 10 : le café à 8 € est à 2, celui à 14 € est à 4.', 'Poids inversés : 4 parts à 8 € pour 2 parts à 14 €, soit 2 pour 1. Le café à 8 € fait 2/3 du mélange.', '2/3 × 30 = 20 kg. Vérification : 20 × 8 + 10 × 14 = 300 = 30 × 10.'],
+        a: '20 kg',
+      }],
     },
 
     trav: {

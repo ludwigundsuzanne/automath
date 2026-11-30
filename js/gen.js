@@ -374,6 +374,41 @@
     mid + h, [[mid, 'enonce', 'C\'est le nombre du milieu.'], [mid + k - 1, 'calc', `Tu as compté ${k - 1} d'écart au lieu de ${h}.`], [mid - h, 'enonce', 'C\'est le plus petit.']], { min: 1 });
   });
 
+
+  // ===== Barycentre (règle des mélanges) : chaque groupe pèse l'écart de l'autre côté =====
+  const BARY_W = [[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2], [1, 4], [4, 1], [3, 4], [4, 3]];
+  def('moy.bary', 'moy', 3, 'Barycentre : retrouver une part', 'bary', () => {
+    const [na, nb] = pick(BARY_W), u = int(1, 3), salaire = Math.random() < 0.4, k = salaire ? 100 : 1;
+    const a = (salaire ? int(15, 22) : int(6, 10)) * k, b = a + (na + nb) * u * k, m = a + nb * u * k;
+    const [A, B, all] = salaire ? ['les employés', 'les cadres', 'l\'entreprise'] : ['les garçons', 'les filles', 'la classe'];
+    const unit = salaire ? ' €' : '';
+    return fracQ({ text: `Dans ${all}, ${A} ont en moyenne ${nf(a)}${unit}, ${B} ${nf(b)}${unit}, et la moyenne générale est ${nf(m)}${unit}. Quelle part de ${all} représentent ${A} ?`,
+      exp: E({ r: `<p>Écarts à ${nf(m)} : ${A} à ${nf(m - a)}, ${B} à ${nf(b - m)}. Poids inversés : ${A} ÷ ${B} = ${nf(b - m)} ÷ ${nf(m - a)} = ${fr(na, nb)}. Part de ${A} : ${fr(na, na + nb)}.</p>`,
+        p: '<p>Le groupe le plus proche de la moyenne est le plus nombreux, pas le plus éloigné.</p>', c: `<p>x × ${nf(a)} + (1 − x) × ${nf(b)} = ${nf(m)}, donc x = ${fr(na, na + nb)}.</p>` }) },
+    [na, na + nb], [[[nb, na + nb], 'methode', 'Poids à l\'envers : le groupe le plus proche de la moyenne est le plus nombreux.'], [[na, nb], 'enonce', 'C\'est le rapport entre les deux groupes, pas la part dans le total.'], [[1, 2], 'methode', 'La moyenne n\'est au milieu que si les deux groupes ont le même effectif.']],
+    i => [[i, i + 2], [i + 1, i + 3]]);
+  });
+  def('moy.mix', 'moy', 2, 'Mélanges : prix et concentrations', 'bary', () => {
+    const [na, nb] = pick(BARY_W), u = int(1, 4), conc = Math.random() < 0.5;
+    const a = conc ? int(1, 5) * 10 : int(4, 12), step = conc ? 5 : 1, b = a + (na + nb) * u * step, m = a + nb * u * step;
+    const N = (na + nb) * int(2, 8) * (conc ? 1 : 2), x = N * na / (na + nb);
+    const [unit, what, qty] = conc ? [' %', 'une solution', 'litres'] : [' €/kg', 'un café', 'kg'];
+    const text = conc
+      ? `On mélange une solution à ${a} % et une solution à ${b} % pour obtenir ${N} litres à ${m} %. Combien de litres de la solution à ${a} % faut-il ?`
+      : `On veut ${N} kg de café à ${m} €/kg en mélangeant un café à ${a} €/kg et un café à ${b} €/kg. Combien de kg du café à ${a} € faut-il ?`;
+    return numQ({ text,
+      exp: E({ r: `<p>Écarts à ${m} : ${m - a} et ${b - m}. Poids inversés : ${b - m} parts à ${a}${unit} pour ${m - a} parts à ${b}${unit}, soit ${fr(na, na + nb)} du mélange. ${fr(na, na + nb)} × ${N} = ${nf(x)} ${qty}.</p>`,
+        p: `<p>Le produit le plus proche de ${m}${unit} est le plus présent.</p>`, c: `<p>x × ${a} + (${N} − x) × ${b} = ${N} × ${m}, donc x = ${nf(x)}.</p>` }) },
+    x, [[N - x, 'methode', 'Poids à l\'envers : c\'est la quantité de l\'autre produit.'], [N / 2, 'methode', 'Moitié-moitié donnerait la moyenne des deux, pas ' + m + unit + '.'], [N * (m - a) / (b - a), 'methode', 'Poids à l\'envers : chaque produit pèse l\'écart de l\'autre côté.']], { min: 1, dp: 1, fmt: v => `${nf(v)} ${qty}` });
+  });
+  def('moy.baryinv', 'moy', 2, 'Moyenne à partir des proportions', 'bary', () => {
+    const q = pick([3, 4, 5]), p = int(1, q - 1), u = int(1, 4), a = int(6, 12), b = a + q * u, m = a + (q - p) * u;
+    return numQ({ text: `Dans un groupe, ${p}/${q} des personnes ont ${a} de moyenne et les autres ont ${b} de moyenne. Quelle est la moyenne du groupe ?`,
+      exp: E({ r: `<p>Le reste fait ${q - p}/${q} du groupe : la moyenne part de ${a} et avance des ${q - p}/${q} de l'écart ${b - a} : ${a} + ${q - p}/${q} × ${b - a} = ${m}.</p>`,
+        p: '<p>La moyenne n\'est au milieu que si les deux groupes sont de même taille.</p>', c: `<p>${p}/${q} × ${a} + ${q - p}/${q} × ${b} = ${m}.</p>` }) },
+    m, [[(a + b) / 2, 'methode', 'Le milieu suppose deux groupes de même taille.'], [a + p * u, 'methode', 'Poids à l\'envers : la moyenne penche vers le groupe le plus nombreux.'], [m + 1, 'calc', 'Erreur de calcul : refais a + part × écart.']], { min: 1, dp: 2 });
+  });
+
   def('moy.coef', 'moy', 2, 'Moyenne pondérée', 'meangap', () => {
     let a, b, x, y; do { a = int(6, 18); b = int(6, 18); x = int(1, 4); y = int(1, 4); } while (x === y || a === b || ((a * x + b * y) * 2) % (x + y) !== 0);
     const m = (a * x + b * y) / (x + y), [nm] = two();
@@ -1223,6 +1258,7 @@
     { id: 'agegap', chap: 'eq', title: 'Problèmes d\'âges', rule: 'L\'écart d\'âge ne change jamais ; dans n ans, chacun prend n ans.', ex: 'Il y a 5 ans, somme 18 → aujourd\'hui somme 28' },
     { id: 'falsehyp', chap: 'eq', title: 'Fausse hypothèse', rule: 'Suppose que tout le monde a pris l\'option la moins grosse, puis répartis l\'écart.', ex: '8 clients à 5 ou 3 articles, 30 articles : 8 × 3 = 24, écart 6 ÷ 2 = 3 clients à 5' },
     { id: 'meansum', chap: 'moy', title: 'Somme = moyenne × effectif', rule: 'Pour fusionner, ajouter ou retirer, travaille sur les sommes, jamais sur les moyennes.', ex: '4 notes de moyenne 12 → total 48' },
+    { id: 'bary', chap: 'moy', title: 'Barycentre : la règle des mélanges', rule: 'Deux groupes de moyennes a et b, moyenne totale m : effectif de a ÷ effectif de b = (b − m) ÷ (m − a). Chaque groupe pèse l\'écart de l\'autre côté ; la moyenne penche vers le plus nombreux.', ex: 'Café à 8 € et à 14 €, mélange à 10 € → 4 ÷ 2 : 2 kg à 8 € pour 1 kg à 14 €' },
     { id: 'meangap', chap: 'moy', title: 'Moyenne par les écarts', rule: 'Prends une valeur de référence et fais la moyenne des écarts.', ex: '87, 92, 95 : écarts à 90 = −3, +2, +5 → 90 + 4/3 ≈ 91,3' },
     { id: 'consec', chap: 'moy', title: 'Nombres régulièrement espacés', rule: 'Moyenne = terme du milieu = (premier + dernier) ÷ 2.', ex: 'Somme de 5 consécutifs = 5 × le nombre du milieu' },
     { id: 'minfrac', chap: 'vit', title: 'Minutes en fraction d\'heure', rule: 'Écris les minutes en fraction de 60 : 45 min = 3/4 h, 20 min = 1/3 h, jamais 0,45 h.', ex: '50 km en 40 min : 50 ÷ 2/3 = 75 km/h' },

@@ -636,3 +636,5 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 .q .dvq { font-size: .42em; color: var(--accent-text); margin-left: .25em; letter-spacing: 0; }
 .sq-list.dv .v { font-size: 14px; font-weight: 700; font-family: var(--f-body); }
 .sq-list.dv .n { font-size: 15px; font-weight: 800; color: var(--ink); }
+
+.fsvg .s-acc-tri { fill: var(--accent); }

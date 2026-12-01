@@ -701,7 +701,7 @@
     }).join('');
     el.innerHTML = `
       <div class="box center"><p class="eyebrow">Épreuve blanche terminée${full ? '' : ` · ${EPREUVES[e.ep].name}`}</p>${full ? `<div class="est big"><span class="v">${score}</span><span class="u">/60</span></div>${gauge(score)}` : `<div class="est big"><span class="v">${e.ok}</span><span class="u">/${n}</span></div><p class="sub">${score} points gagnés, à 4 points l'énigme</p>`}
-        ${score >= best && mine.length > 1 ? '<span class="badge">Nouveau record</span>' : ''}</div>
+        ${score > 0 && score >= best && mine.length > 1 ? '<span class="badge">Nouveau record</span>' : ''}</div>
       <div class="stat-row">
         <div class="stat"><small>Justes</small><b>${e.ok}/${n}</b></div>
         <div class="stat"><small>Sans réponse</small><b>${blank}</b></div>

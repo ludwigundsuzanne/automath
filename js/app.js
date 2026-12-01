@@ -1,4 +1,4 @@
-// AutoMath : accueil, séance du jour, chapitres, fiches et progrès.
+// TageUp : accueil, séance du jour, chapitres, fiches et progrès.
 (() => {
   'use strict';
   const G = window.AMGen;
@@ -47,8 +47,21 @@
   if (!S.sessions || typeof S.sessions !== 'object') S.sessions = {};
   if (!S.doneEp || typeof S.doneEp !== 'object') S.doneEp = {};
   if (S.streak.last === dayKey() && !S.doneEp.calc && !S.doneEp.rais) S.doneEp.calc = dayKey(); // séance faite avant l'arrivée du raisonnement
-  const EP = () => (S.prefs.ep === 'rais' ? 'rais' : 'calc');
-  const RAIS = () => EP() === 'rais';
+  // Les sous-épreuves du TAGE MAGE. Pour en ajouter une (conditions minimales, logique, expression…) :
+  // ses chapitres et générateurs dans un fichier comme rais.js (chapitres marqués ep: 'id'), ses fiches, puis une entrée ici.
+  //  note : '60' = note estimée sur 60 (épreuve complète) ; 'pct' = maîtrise en % (partie d'un sous-test)
+  //  warm : échauffement au pavé numérique ; exam : épreuve blanche ; defi : secondes par question au défi chrono
+  const EPREUVES = {
+    calc: { name: 'Calcul', note: '60', warm: true, exam: true, defi: DEFI_SEC, of: 'en calcul',
+      intro: 'Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.',
+      order: ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'] },
+    rais: { name: 'Raisonnement', note: 'pct', warm: false, exam: false, defi: 100, of: 'du raisonnement',
+      intro: 'Les énigmes du sous-test Raisonnement et argumentation : 3 à 5 questions sur 15, à faire en premier. Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.',
+      order: ['lof', 'ment', 'coup', 'ordre', 'cal', 'fam', 'plac', 'opti', 'tab', 'mots'] },
+  };
+  const EP = () => (EPREUVES[S.prefs.ep] ? S.prefs.ep : 'calc');
+  const CFG = () => EPREUVES[EP()];
+  const RAIS = () => CFG().note === 'pct'; // épreuve notée en % de maîtrise (partie d'un sous-test)
   const inEp = c => c.ep === EP();
   const typeEp = t => { const c = G.TYPES[t] && G.CHAPTERS.find(x => x.id === G.TYPES[t].chap); return c ? c.ep : null; };
   if (S.session && (S.session.ep || 'calc') !== EP()) { S.sessions[S.session.ep || 'calc'] = S.session; S.session = S.sessions[EP()] || null; }
@@ -56,14 +69,25 @@
     if (e === EP()) return;
     S.sessions[EP()] = S.session; S.prefs.ep = e; S.session = S.sessions[e] || null; save();
   }
-  const EPS = [['calc', 'Calcul'], ['rais', 'Raisonnement']];
-  const epSeg = () => `<div class="seg ep-seg" role="tablist" aria-label="Épreuve">${EPS.map(([id, l]) => `<button role="tab" data-ep="${id}" aria-selected="${EP() === id}">${l}</button>`).join('')}</div>`;
-  const bindEp = (el, again) => el.querySelectorAll('[data-ep]').forEach(b => { b.onclick = () => { setEp(b.dataset.ep); again(); window.scrollTo(0, 0); }; });
+  const EPS = Object.entries(EPREUVES).filter(([id]) => G.CHAPTERS.some(c => c.ep === id && c.ready)).map(([id, e]) => [id, e.name]);
+  const epSeg = () => `<div class="ep-seg" role="group" aria-label="Épreuve">${EPS.map(([id, l]) => `<button data-ep="${id}" aria-pressed="${EP() === id}">${l}</button>`).join('')}</div>`;
+  const bindEp = (el, again) => {
+    el.querySelectorAll('[data-ep]').forEach(b => { b.onclick = () => { setEp(b.dataset.ep); again(); window.scrollTo(0, 0); }; });
+    const on = el.querySelector('.ep-seg [aria-pressed="true"]'), seg = on && on.parentElement; // avec 6 épreuves, la barre défile : on garde l'épreuve choisie visible
+    if (seg && seg.scrollWidth > seg.clientWidth) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
+  };
   const doneToday = () => S.doneEp[EP()] === dayKey();
   // raisonnement : la « note » se lit en pourcentage de maîtrise
   const estTxt = v => (RAIS() ? `${Math.round(v / 60 * 100)} %` : `${v}`);
-  const defiSec = () => (RAIS() ? 100 : DEFI_SEC);
+  const defiSec = () => CFG().defi;
 
+  // ---------- Les marches : une progression en 6 marches, comme le chapeau du logo ----------
+  // v sur 60 ; goal : la marche de l'objectif (36 → 4e marche)
+  const marches = (v, goal, big) => `<div class="marches${big ? ' big' : ''}" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => {
+    const f = Math.max(0, Math.min(1, (v - i * 10) / 10));
+    return `<i class="${goal === i ? 'goal' : ''}" style="height:${40 + i * 12}%"><b style="height:${Math.round(f * 100)}%"></b></i>`;
+  }).join('')}</div>`;
+  const stepsDone = v => Math.floor(v / 10);
   // ---------- Maîtrise et note estimée ----------
   // une réponse vaut 1 si juste en moins de 90 s, 0,6 si juste mais lente, 0 si fausse
   const pts = r => (r[0] ? (r[1] <= 90 ? 1 : 0.6) : 0);
@@ -192,10 +216,9 @@
     return out;
   }
   // un chapitre jamais vu passe en priorité, dans cet ordre
-  const NOTION_ORDER = { calc: ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'], rais: ['lof', 'ment', 'coup', 'ordre', 'cal', 'fam', 'plac', 'opti', 'tab', 'mots'] };
   function chooseNotion() {
     const ids = ready().map(c => c.id);
-    const unseen = NOTION_ORDER[EP()].filter(id => ids.includes(id) && chapCount(id) === 0);
+    const unseen = CFG().order.filter(id => ids.includes(id) && chapCount(id) === 0);
     if (unseen.length) return unseen[0];
     let best = null, bs = -1;
     for (const c of ready()) {
@@ -220,7 +243,7 @@
   const lens = () => LENS[S.prefs.len] || LENS[20];
   function planBlocks() {
     const l = lens(), due = dueNotions().length, ch = chooseNotion();
-    return [...(RAIS() ? [] : [{ id: 'warm', title: 'Échauffement', n: l.warm }]), ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
+    return [...(!CFG().warm ? [] : [{ id: 'warm', title: 'Échauffement', n: l.warm }]), ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
       { id: 'notion', title: chapOf(ch).name, chap: ch, n: l.notion }, { id: 'defi', title: 'Défi chrono', n: l.defi }];
   }
   function newDaily(kind) {
@@ -280,13 +303,12 @@
   $('help').addEventListener('click', e => { if (e.target === $('help')) $('help').close(); });
   // petite vibration à la réponse (Android) : courte si juste, double si faux
   const buzz = ok => { try { if (navigator.vibrate) navigator.vibrate(ok ? 12 : [30, 50, 30]); } catch {} };
-  const MARK = '<svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><path class="tile" d="M57.6 0H198.4A57.6 57.6 0 0 1 256 57.6V198.4A57.6 57.6 0 0 1 198.4 256H57.6A57.6 57.6 0 0 1 0 198.4V57.6A57.6 57.6 0 0 1 57.6 0Z"/><path class="glyph" d="M128 48A80 80 0 1 0 172 194.81V205H208V51H172V128A44 44 0 1 1 128 84Z"/></svg>';
+  const MARK = '<img class="mark" src="img/mascotte.png" alt="" width="40" height="40">';
 
   // ---------- Accueil ----------
   const streakNow = () => (S.streak.last === dayKey() || S.streak.last === dayKey(-1) ? S.streak.count : 0);
   function gauge(est) {
-    return `<div class="gauge" aria-hidden="true"><div class="zone" style="left:${36 / 60 * 100}%;width:${5 / 60 * 100}%"></div><div class="fill" style="width:${est / 60 * 100}%"></div></div>
-      <div class="gauge-l"><span>0</span><span>Objectif 36–41</span><span>60</span></div>`;
+    return `${marches(est, 3, true)}<div class="marches-l"><span>${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span><span>Objectif : 36 à 41, la 4e marche</span></div>`;
   }
   function renderHome() {
     if (S.session && S.session.date !== dayKey()) { S.session = null; save(); }
@@ -320,10 +342,10 @@
       ${epSeg()}
       <section class="box sess">${card}</section>
       ${p ? `<button class="row-link"${fam(p.c.id)} data-focus="${p.t}"><span class="rl-k">Ta priorité · <span class="famt">${famName(p.c.id)}</span></span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
-      ${RAIS() ? `<button class="row-link" id="h-note"><span class="rl-k">Maîtrise du raisonnement</span><span class="rl-t">${estTxt(est)}<span class="rl-s"> · 3 à 5 énigmes par épreuve, à traiter en premier</span></span>
-        <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i></span>${ICON.chev}</button>`
-      : `<button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · objectif 36</span></span>
-        <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i><b style="left:${36 / 60 * 100}%"></b></span>${ICON.chev}</button>`}`;
+      ${RAIS() ? `<button class="row-link" id="h-note"><span class="rl-k">Maîtrise ${CFG().of}</span><span class="rl-t">${estTxt(est)}<span class="rl-s"> · ${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span></span>
+        ${marches(est)}${ICON.chev}</button>`
+      : `<button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · ${est >= 36 ? 'objectif atteint' : `encore ${36 - est} points pour 36`}</span></span>
+        ${marches(est, 3)}${ICON.chev}</button>`}`;
     $('h-go').onclick = startDaily;
     bindEp($('scr-home'), renderHome);
     $('h-help').onclick = () => $('help').showModal();
@@ -354,7 +376,7 @@
       <div class="run-title">${blockName(blk)}<small>${sub}</small></div><span class="clock" id="r-clock"></span></div>${segs}`;
   }
   const pbar = blk => `<div class="pbar"><div style="width:${blk.i / blk.items.length * 100}%"></div></div>`;
-  const subOf = blk => `${blk.id === 'notion' ? blk.title + ' · ' : ''}${Math.min(blk.i + 1, blk.items.length)} sur ${blk.items.length}`;
+  const subOf = blk => { const r = blk.items.filter(x => x.retry).length; return `${blk.id === 'notion' ? blk.title + ' · ' : ''}${Math.min(blk.i + 1, blk.items.length)} sur ${blk.items.length}${r ? ` (dont ${r} de vérification)` : ''}`; };
 
   function renderRun() {
     stopClock();
@@ -395,7 +417,7 @@
   function renderQcm(s, blk, q, el) {
     const a = blk.answered;
     const head = topBar(s, subOf(blk)) + (blk.timed && !a ? '<div class="pbar timer" id="r-timer"><div style="width:100%"></div></div>' : pbar(blk));
-    const qbox = `<div class="box qbox"${fam(q.chap)}><span class="qchip">${chapOf(q.chap).name}</span>${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<div class="qtext">${q.text}</div></div>`;
+    const qbox = `<div class="box qbox"${fam(q.chap)}>${blk.chap === q.chap ? '' : `<span class="qchip">${chapOf(q.chap).name}</span>`}${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<div class="qtext">${q.text}</div></div>`;
     if (a) {
       el.innerHTML = `<div class="runq">${head}${qbox}${answerPills(q, a)}${sheet(q, a)}</div>`;
       foldExtras(el);
@@ -601,13 +623,14 @@
     const e = S.exam;
     if (e.done) { renderExamResult(e, el); return; }
     if (examLeft(e) <= 0) { finishExam(e); return; }
-    const q = e.items[e.cur], a = e.ans[e.cur], blank = e.ans.filter(x => x === null).length;
+    const q = e.items[e.cur], a = e.ans[e.cur], blank = e.ans.filter(x => x === null).length, fl = (e.flag ||= e.items.map(() => false));
     el.innerHTML = `<div class="runq"><div class="run-top"><button class="icon-btn" id="r-quit" aria-label="Quitter l'épreuve (le chrono continue)">${ICON.x}</button>
-      <div class="run-title">Épreuve blanche<small>Question ${e.cur + 1} sur 15 · ${blank} sans réponse</small></div><span class="clock" id="r-clock"></span></div>
-      <div class="xgrid" id="x-grid">${e.items.map((_, i) => `<button class="${i === e.cur ? 'cur' : ''}${e.ans[i] !== null ? ' done' : ''}" data-q="${i}" aria-label="Question ${i + 1}${e.ans[i] !== null ? ', répondue' : ''}">${i + 1}</button>`).join('')}</div>
+      <div class="run-title">Épreuve blanche<small>Question ${e.cur + 1}/15 · ${blank} sans réponse</small></div><span class="clock" id="r-clock"></span></div>
+      <div class="xgrid" id="x-grid">${e.items.map((_, i) => `<button class="${i === e.cur ? 'cur' : ''}${e.ans[i] !== null ? ' done' : ''}${fl[i] ? ' flag' : ''}" data-q="${i}" aria-label="Question ${i + 1}${e.ans[i] !== null ? ', répondue' : ', sans réponse'}${fl[i] ? ', à revoir' : ''}">${i + 1}</button>`).join('')}</div>
+      <div class="xlegend" aria-hidden="true"><span><i style="background:var(--accent-soft)"></i>répondue</span><span><i style="background:var(--paper);border:1px solid var(--line)"></i>sans réponse</span><span><i style="background:var(--mark)"></i>à revoir</span></div>
       <div class="box"><div class="qtext">${q.text}</div></div>
       <div class="opts" id="r-opts">${q.choices.map((c, i) => `<button class="opt${a === i ? ' sel' : ''}" data-i="${i}" aria-pressed="${a === i}"><span class="l">${LET[i]}</span><span class="v">${c.h}</span></button>`).join('')}</div>
-      <div class="xnav">${e.cur ? '<button class="btn2" id="x-prev">Précédente</button>' : '<span></span>'}${e.cur < 14 ? '<button class="btn2" id="x-next">Suivante</button>' : '<span></span>'}</div>
+      <div class="xnav">${e.cur ? '<button class="btn2" id="x-prev">Précédente</button>' : '<span></span>'}<button class="btn2 flag-btn" id="x-flag" aria-pressed="${!!fl[e.cur]}">${fl[e.cur] ? 'À revoir ✓' : 'À revoir'}</button>${e.cur < 14 ? '<button class="btn2" id="x-next">Suivante</button>' : '<span></span>'}</div>
       <div id="x-end"><button class="btn2 wide-btn" id="x-finish">Terminer l'épreuve</button></div></div>`;
     examEnter = Date.now();
     $('r-opts').onclick = ev => {
@@ -620,14 +643,15 @@
       advanceTimer = setTimeout(() => examGo(e, nextBlank ?? (e.cur < 14 ? e.cur + 1 : e.cur)), 280);
     };
     $('x-grid').onclick = ev => { const b = ev.target.closest('[data-q]'); if (b) examGo(e, +b.dataset.q); };
+    $('x-flag').onclick = () => { fl[e.cur] = !fl[e.cur]; save(); examGo(e, e.cur); };
     if ($('x-prev')) $('x-prev').onclick = () => examGo(e, e.cur - 1);
     if ($('x-next')) $('x-next').onclick = () => examGo(e, e.cur + 1);
     $('x-finish').onclick = () => {
-      const left = e.ans.filter(x => x === null).length;
-      if (!left) { finishExam(e); return; }
-      $('x-end').innerHTML = `<div class="box confirm"><p>${plural(left, 'question')} sans réponse. Une réponse au hasard ne coûte rien et rapporte en moyenne 0,8 point : réponds avant de terminer.</p>
+      const left = e.ans.filter(x => x === null).length, nf = fl.filter(Boolean).length;
+      if (!left && !nf) { finishExam(e); return; }
+      $('x-end').innerHTML = `<div class="box confirm"><p>${left ? `${plural(left, 'question')} sans réponse. Une réponse au hasard ne coûte rien et rapporte en moyenne 0,8 point : réponds avant de terminer.` : ''}${left && nf ? ' ' : ''}${nf ? `${plural(nf, 'question')} marquée${nf > 1 ? 's' : ''} à revoir.` : ''}</p>
         <div class="acts"><button class="btn2" id="x-back">Continuer l'épreuve</button><button class="btn1" id="x-ok">Terminer quand même</button></div></div>`;
-      $('x-back').onclick = () => examGo(e, e.ans.findIndex(x => x === null));
+      $('x-back').onclick = () => examGo(e, left ? e.ans.findIndex(x => x === null) : fl.findIndex(Boolean));
       $('x-ok').onclick = () => finishExam(e);
     };
     const tick = () => {
@@ -846,7 +870,7 @@
         <span class="rl-s">${FREQ[c.freq]} au TAGE MAGE${st.m === null ? '' : ` · maîtrise ${Math.round(st.m * 100)} %`}</span>
         <span class="pips">${stepsOf(c).map(([l, on]) => `<i class="${on ? 'on' : ''}">${on ? ICON.check : ''}${l}</i>`).join('')}</span>${ICON.chev}</button>`;
     };
-    el.innerHTML = `<div><h2 class="t">Chapitres</h2><p class="sub">${RAIS() ? 'Les énigmes du sous-test Raisonnement et argumentation : 3 à 5 questions sur 15, à faire en premier. Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.' : 'Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.'}</p></div>${epSeg()}${RAIS() ? '' : modesHtml()}`
+    el.innerHTML = `<div><h2 class="t">Chapitres</h2><p class="sub">${CFG().intro}</p></div>${epSeg()}${CFG().exam ? modesHtml() : ''}`
       + groups.map(([t, l]) => `<p class="eyebrow tip-group">${t} · ${l.length}</p><div class="chlist">${l.map(row).join('')}</div>`).join('')
       + (later.length ? `<p class="sub small later">Pour le passage de mars : ${later.map(c => c.name).join(', ')}</p>` : '');
     if ($('m-exam')) $('m-exam').onclick = startExam;
@@ -1076,7 +1100,7 @@
   }
   async function readCode(code) {
     const m = /^AM([01]):([A-Za-z0-9+/=]+)$/.exec(code.replace(/\s+/g, ''));
-    if (!m) throw new Error('Ce n\'est pas un code AutoMath : vérifie que tu l\'as copié en entier.');
+    if (!m) throw new Error('Ce n\'est pas un code TageUp : vérifie que tu l\'as copié en entier.');
     if (m[1] === '1' && !window.DecompressionStream) throw new Error('Ce navigateur est trop ancien pour lire ce code.');
     let p;
     try {
@@ -1085,7 +1109,7 @@
       p = JSON.parse(new TextDecoder().decode(bytes));
       JSON.parse(p.data[KEY]);
     } catch { throw new Error('Le code est incomplet ou abîmé : recopie-le en entier.'); }
-    if (p.app !== 'automath') throw new Error('Ce code ne vient pas d\'AutoMath.');
+    if (p.app !== 'automath') throw new Error('Ce code ne vient pas de TageUp.');
     return p;
   }
   function replaceAll(data) {
@@ -1104,7 +1128,7 @@
     const panel = $('sy-panel'), show = h => { panel.hidden = false; panel.innerHTML = h; };
     $('sy-exp').onclick = async () => {
       show('<p class="sub small">Préparation du code…</p>');
-      const code = await exportCode(), name = `automath-${dayKey()}.txt`, file = new File([code], name, { type: 'text/plain' });
+      const code = await exportCode(), name = `tageup-${dayKey()}.txt`, file = new File([code], name, { type: 'text/plain' });
       const canShare = navigator.canShare && navigator.canShare({ files: [file] });
       show(`<p class="sub small">Envoie-toi ce code (message, e-mail…) ou le fichier, puis ouvre « Importer » sur l'autre appareil. Il contient ta progression de maintenant : ${plural(S.total, 'question')}, série de ${plural(streakNow(), 'jour')}.</p>
         <textarea class="sy-code" id="sy-code" readonly rows="3" aria-label="Code de transfert">${code}</textarea>
@@ -1114,7 +1138,7 @@
         $('sy-copy').textContent = 'Code copié';
       };
       $('sy-file').onclick = async () => {
-        if (canShare) { try { await navigator.share({ files: [file], title: 'Progression AutoMath' }); } catch {} return; }
+        if (canShare) { try { await navigator.share({ files: [file], title: 'Progression TageUp' }); } catch {} return; }
         const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       };
     };
@@ -1162,7 +1186,7 @@
     }).join('');
     const view = PROG_VIEWS.some(([id]) => id === progView) ? progView : 'all';
     const body = {
-      all: `${RAIS() ? `<div class="box"><div class="est"><span class="v">${estTxt(est)}</span><span class="l">maîtrise estimée du raisonnement</span></div><div class="gauge" aria-hidden="true"><div class="fill" style="width:${est / 60 * 100}%"></div></div>
+      all: `${RAIS() ? `<div class="box"><div class="est"><span class="v">${estTxt(est)}</span><span class="l">maîtrise estimée ${CFG().of}</span></div>${marches(est, null, true)}<div class="marches-l"><span>${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span></div>
         <p class="sub small">Calculée sur tes 15 dernières questions de chaque chapitre, pondérée par leur fréquence au TAGE MAGE. Les énigmes valent 3 à 5 questions sur les 15 du sous-test.</p></div>`
         : `<div class="box"><div class="est"><span class="v">${est}</span><span class="u">/60</span><span class="l">note estimée en calcul</span></div>${gauge(est)}</div>
       <div class="box"><p class="eyebrow">Évolution</p>${chart()}</div>`}
@@ -1172,7 +1196,7 @@
       notions: `<div class="box"><p class="eyebrow">Par chapitre</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Chapitre</th><th class="num">Maîtrise</th><th class="num">Faites</th><th class="num">Temps</th></tr></thead><tbody>${chapRows}</tbody></table></div>
         <p class="sub small">Maîtrise sur les 15 dernières questions : juste en moins de 90 s = 1 point, juste mais lent = 0,6.</p></div>
       ${notionsBox()}
-      ${RAIS() ? '' : `<div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>`}
+      ${!CFG().warm ? '' : `<div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>`}
       <p class="sub small center">${plural(Object.keys(S.sr).length, 'notion')} suivie${Object.keys(S.sr).length > 1 ? 's' : ''}, ${dueNotions().length} à réviser aujourd'hui.</p>`,
       errs: (weakBox() + errBox()) || '<div class="box"><p class="sub">Aucune erreur enregistrée pour l\'instant. Tes notions fragiles et les causes de tes erreurs apparaîtront ici.</p></div>',
     }[view];

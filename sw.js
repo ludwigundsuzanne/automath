@@ -1,7 +1,7 @@
-// Service worker d'AutoMath : l'app marche hors ligne et se met à jour toute seule.
+// Service worker de TageUp : l'app marche hors ligne et se met à jour toute seule.
 // Fichiers de l'app : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 // Polices Google : cache d'abord.
-const CACHE = 'automath-v25';
+const CACHE = 'automath-v26';
 const SHELL = [
   './',
   './index.html',
@@ -16,7 +16,10 @@ const SHELL = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/favicon.svg',
+  './icons/favicon-64.png',
+  './img/mascotte.png',
+  './img/logotype.png',
+  './img/logotype-blanc.png',
 ];
 
 self.addEventListener('install', event => {

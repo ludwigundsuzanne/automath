@@ -1,38 +1,42 @@
-/* Charte AutoMath : Bleu Réflexe #2B59FF (logo, actions, minuteur), Encre #111317 (texte), Papier #F6F4EF (fond).
-   Layout : une colonne étroite façon carnet quadrillé, pavé numérique en bas, sous le pouce. */
+/* Charte TageUp v1.0 : Bleu Mage #200FF6 (actions), Nuit #050834 (texte), Blanc et Brume #F4F5FB (fonds),
+   Ardoise #5B5F7A (texte secondaire), Étincelle #FFC83D (séries, récompenses). Outfit pour les titres et chiffres, Inter pour lire.
+   Une seule ombre, discrète ; rayons 8 / 14 / 20 px ; mouvements 200 à 300 ms. */
 :root {
-  --bg: #F6F4EF;
-  --grid: #ECE9E2;
+  --bg: #F4F5FB;
+  --grid: #F4F5FB;
   --paper: #FFFFFF;
-  --ink: #111317;
-  --muted: #66655F;
-  --line: #E1DDD4;
-  --accent: #2B59FF;
-  --accent-text: #2B59FF;
+  --ink: #050834;
+  --muted: #5B5F7A;
+  --line: #E3E4EE;
+  --accent: #200FF6;
+  --accent-text: #200FF6;
   --accent-ink: #FFFFFF;
-  --accent-soft: #E2E9FF;
-  --mark: #F2C94C;
-  --good: #1F8A5B;
-  --good-soft: #D9F0E3;
-  --bad: #C2412D;
-  --bad-soft: #F8DDD7;
+  --accent-soft: #E2E0FE;
+  --accent-50: #F2F1FE;
+  --mark: #FFC83D;
+  --good: #067647;
+  --good-fill: #12B76A;
+  --good-soft: #E7F8EF;
+  --bad: #D92D20;
+  --bad-soft: #FDECEA;
+  --shadow: 0 8px 24px rgba(5, 8, 52, .08);
   --f-display: "Outfit", "Segoe UI", system-ui, sans-serif;
-  --f-body: "Outfit", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --f-num: "Outfit", "Segoe UI", system-ui, sans-serif;
-  --r: 14px;
+  --r: 20px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111317; --grid: #171A1F; --paper: #1B1E24; --ink: #F6F4EF; --muted: #9C9A93;
-    --line: #2B2F37; --accent: #2B59FF; --accent-text: #8EA8FF; --accent-ink: #FFFFFF; --accent-soft: #1C2858; --mark: #E5BC3F;
-    --good: #4CC38A; --good-soft: #163527; --bad: #F07A66; --bad-soft: #3B1F1A;
+    --bg: #050834; --grid: #050834; --paper: #0D1146; --ink: #F4F5FB; --muted: #A6A9C4;
+    --line: #232867; --accent: #5A4DF8; --accent-text: #A9A2FC; --accent-ink: #FFFFFF; --accent-soft: #1E1B78; --accent-50: #14175A; --mark: #FFC83D;
+    --good: #4ADE9A; --good-fill: #12B76A; --good-soft: #0B3A2B; --bad: #FF8A80; --bad-soft: #43161A; --shadow: 0 8px 24px rgba(0, 0, 0, .35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111317; --grid: #171A1F; --paper: #1B1E24; --ink: #F6F4EF; --muted: #9C9A93;
-  --line: #2B2F37; --accent: #2B59FF; --accent-text: #8EA8FF; --accent-ink: #FFFFFF; --accent-soft: #1C2858; --mark: #E5BC3F;
-  --good: #4CC38A; --good-soft: #163527; --bad: #F07A66; --bad-soft: #3B1F1A;
+  --bg: #050834; --grid: #050834; --paper: #0D1146; --ink: #F4F5FB; --muted: #A6A9C4;
+  --line: #232867; --accent: #5A4DF8; --accent-text: #A9A2FC; --accent-ink: #FFFFFF; --accent-soft: #1E1B78; --accent-50: #14175A; --mark: #FFC83D;
+  --good: #4ADE9A; --good-fill: #12B76A; --good-soft: #0B3A2B; --bad: #FF8A80; --bad-soft: #43161A; --shadow: 0 8px 24px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
 
@@ -40,10 +44,6 @@
 [hidden] { display: none !important; }
 body {
   background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
   color: var(--ink);
   font-family: var(--f-body);
   font-size: 16px;
@@ -60,7 +60,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .top { display: flex; flex-direction: column; gap: 10px; }
 .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .brand {
-  font-family: var(--f-display); font-weight: 800; font-size: clamp(21px, 6.2vw, 28px); line-height: 1;
+  font-family: var(--f-display); font-weight: 700; font-size: clamp(21px, 6.2vw, 28px); line-height: 1;
   margin: 0; letter-spacing: -0.02em; text-wrap: balance;
 }
 .brand { display: flex; }
@@ -142,7 +142,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card.bad { background: var(--bad-soft); border-color: var(--bad); }
 .card.shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.q { font-family: var(--f-num); font-weight: 800; font-size: clamp(64px, 20vw, 104px); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.q { font-family: var(--f-num); font-weight: 700; font-size: clamp(64px, 20vw, 104px); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
 .q sup { font-size: 0.42em; color: var(--accent-text); vertical-align: 0.95em; margin-left: 2px; }
 .q .x { color: var(--accent-text); font-weight: 400; margin: 0 0.12em; font-size: 0.8em; }
 .ans {
@@ -232,7 +232,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 }
 .sq[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .sq .n { font-family: var(--f-num); font-size: 13px; color: var(--muted); }
-.sq .v { font-family: var(--f-num); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.sq .v { font-family: var(--f-num); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
 .sq .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line); }
 .sq .dot.l0 { background: var(--bad); border-color: var(--bad); }
 .sq .dot.l1, .sq .dot.l2 { background: color-mix(in srgb, var(--accent) 30%, var(--paper)); border-color: transparent; }

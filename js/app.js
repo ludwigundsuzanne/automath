@@ -41,6 +41,29 @@
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
+  // ---------- Épreuves : calcul (sous-test 2) et raisonnement (sous-test 3) ----------
+  // chaque épreuve a ses chapitres, sa séance du jour et sa note ; la série de jours est commune
+  if (!S.prefs.ep) S.prefs.ep = 'calc';
+  if (!S.sessions || typeof S.sessions !== 'object') S.sessions = {};
+  if (!S.doneEp || typeof S.doneEp !== 'object') S.doneEp = {};
+  if (S.streak.last === dayKey() && !S.doneEp.calc && !S.doneEp.rais) S.doneEp.calc = dayKey(); // séance faite avant l'arrivée du raisonnement
+  const EP = () => (S.prefs.ep === 'rais' ? 'rais' : 'calc');
+  const RAIS = () => EP() === 'rais';
+  const inEp = c => c.ep === EP();
+  const typeEp = t => { const c = G.TYPES[t] && G.CHAPTERS.find(x => x.id === G.TYPES[t].chap); return c ? c.ep : null; };
+  if (S.session && (S.session.ep || 'calc') !== EP()) { S.sessions[S.session.ep || 'calc'] = S.session; S.session = S.sessions[EP()] || null; }
+  function setEp(e) {
+    if (e === EP()) return;
+    S.sessions[EP()] = S.session; S.prefs.ep = e; S.session = S.sessions[e] || null; save();
+  }
+  const EPS = [['calc', 'Calcul'], ['rais', 'Raisonnement']];
+  const epSeg = () => `<div class="seg ep-seg" role="tablist" aria-label="Épreuve">${EPS.map(([id, l]) => `<button role="tab" data-ep="${id}" aria-selected="${EP() === id}">${l}</button>`).join('')}</div>`;
+  const bindEp = (el, again) => el.querySelectorAll('[data-ep]').forEach(b => { b.onclick = () => { setEp(b.dataset.ep); again(); window.scrollTo(0, 0); }; });
+  const doneToday = () => S.doneEp[EP()] === dayKey();
+  // raisonnement : la « note » se lit en pourcentage de maîtrise
+  const estTxt = v => (RAIS() ? `${Math.round(v / 60 * 100)} %` : `${v}`);
+  const defiSec = () => (RAIS() ? 100 : DEFI_SEC);
+
   // ---------- Maîtrise et note estimée ----------
   // une réponse vaut 1 si juste en moins de 90 s, 0,6 si juste mais lente, 0 si fausse
   const pts = r => (r[0] ? (r[1] <= 90 ? 1 : 0.6) : 0);
@@ -51,10 +74,11 @@
   // au TAGE MAGE on répond toujours : ce qu'on ne sait pas faire rapporte encore 1 chance sur 5
   function estimate() {
     let s = 0;
-    for (const c of G.CHAPTERS) { const m = chapMastery(c.id); s += c.w * (m === null ? 0.2 : m + (1 - m) * 0.2); }
-    return Math.round(60 * s);
+    const cs = G.CHAPTERS.filter(inEp), tw = cs.reduce((x, c) => x + c.w, 0) || 1;
+    for (const c of cs) { const m = chapMastery(c.id); s += c.w * (m === null ? 0.2 : m + (1 - m) * 0.2); }
+    return Math.round(60 * s / (RAIS() ? tw : 1));
   }
-  const evaluated = () => G.CHAPTERS.filter(c => chapMastery(c.id) !== null).length;
+  const evaluated = () => G.CHAPTERS.filter(c => inEp(c) && chapMastery(c.id) !== null).length;
 
   function recordQ(q, ok, ms, cause) {
     const r = [ok ? 1 : 0, Math.round(ms / 1000)];
@@ -87,7 +111,7 @@
     return mastered;
   }
   const NOTION_STATUS = b => (b === undefined ? ['new', 'Nouvelle'] : b <= 1 ? ['weak', 'À revoir'] : b <= 3 ? ['mid', 'En cours'] : b === 4 ? ['good', 'Maîtrisée'] : ['top', 'Acquise']);
-  const dueNotions = (o = 0) => Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && s.due <= dayKey(o))
+  const dueNotions = (o = 0) => Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && typeEp(t) === EP() && s.due <= dayKey(o))
     .sort(([, a], [, b]) => a.box - b.box || (a.due < b.due ? -1 : 1)).map(([t]) => t);
   // difficulté proposée : on commence facile, on monte avec la maîtrise
   const diffFor = type => { const b = (S.sr[type] || { box: 0 }).box; return b <= 1 ? 1 : b <= 3 ? 2 : 3; };
@@ -112,10 +136,12 @@
   }
 
   // ---------- Choix des questions ----------
-  const ready = () => G.CHAPTERS.filter(c => c.ready);
+  const ready = () => G.CHAPTERS.filter(c => c.ready && inEp(c));
   // code couleur : une couleur par famille de chapitres (couleurs dans app.css, [data-fam])
   const FAMS = { arg: ['Pourcentages et argent', ['pct', 'int']], nb: ['Nombres', ['frac', 'pui', 'ent']], pb: ['Problèmes', ['eq', 'moy', 'salut']],
-    tps: ['Temps et vitesses', ['vit', 'trav', 'conv']], geo: ['Géométrie', ['geo']], alea: ['Probabilités', ['proba']] };
+    tps: ['Temps et vitesses', ['vit', 'trav', 'conv']], geo: ['Géométrie', ['geo']], alea: ['Probabilités', ['proba']],
+    'r-log': ['Logique', ['lof', 'ment', 'coup']], 'r-ord': ['Ordre et placements', ['ordre', 'plac']], 'r-cal': ['Dates et dénombrement', ['cal', 'opti', 'tab']],
+    'r-fam': ['Familles', ['fam']], 'r-mot': ['Mots', ['mots']] };
   const famOf = id => Object.keys(FAMS).find(k => FAMS[k][1].includes(id)) || 'pb';
   const fam = id => ` data-fam="${famOf(id)}"`;
   const famName = id => FAMS[famOf(id)][0];
@@ -166,10 +192,10 @@
     return out;
   }
   // un chapitre jamais vu passe en priorité, dans cet ordre
-  const NOTION_ORDER = ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'];
+  const NOTION_ORDER = { calc: ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'], rais: ['lof', 'ment', 'coup', 'ordre', 'cal', 'fam', 'plac', 'opti', 'tab', 'mots'] };
   function chooseNotion() {
     const ids = ready().map(c => c.id);
-    const unseen = NOTION_ORDER.filter(id => ids.includes(id) && chapCount(id) === 0);
+    const unseen = NOTION_ORDER[EP()].filter(id => ids.includes(id) && chapCount(id) === 0);
     if (unseen.length) return unseen[0];
     let best = null, bs = -1;
     for (const c of ready()) {
@@ -194,7 +220,7 @@
   const lens = () => LENS[S.prefs.len] || LENS[20];
   function planBlocks() {
     const l = lens(), due = dueNotions().length, ch = chooseNotion();
-    return [{ id: 'warm', title: 'Échauffement', n: l.warm }, ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
+    return [...(RAIS() ? [] : [{ id: 'warm', title: 'Échauffement', n: l.warm }]), ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
       { id: 'notion', title: chapOf(ch).name, chap: ch, n: l.notion }, { id: 'defi', title: 'Défi chrono', n: l.defi }];
   }
   function newDaily(kind) {
@@ -202,32 +228,32 @@
       if (p.id === 'warm') return { ...p, items: warmItems(p.n) };
       if (p.id === 'rev') return { ...p, timed: chronoOn(), items: dueNotions().slice(0, p.n).map(genFor) };
       if (p.id === 'notion') return { ...p, intro: true, timed: chronoOn(), items: series(p.chap, p.n) };
-      return { ...p, timed: DEFI_SEC, items: mixed(p.n) };
+      return { ...p, timed: defiSec(), items: mixed(p.n) };
     });
     blocks.forEach(b => { b.i = 0; b.res = []; });
-    return { date: dayKey(), kind, blocks, b: 0, startEst: estimate(), done: false, mastered: [] };
+    return { date: dayKey(), kind, ep: EP(), blocks, b: 0, startEst: estimate(), done: false, mastered: [] };
   }
   // chrono par question (réglage) : le temps visé de la notion, 45, 70 ou 90 s selon sa difficulté
   const chronoOn = () => (S.prefs.chrono ? true : undefined);
   const limitOf = (blk, q) => (blk.timed === true ? target(q.type) : blk.timed);
-  const newPractice = ch => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estimate(), done: false, mastered: [],
+  const newPractice = ch => ({ date: dayKey(), kind: 'prac', ep: EP(), b: 0, startEst: estimate(), done: false, mastered: [],
     blocks: [{ id: 'prac', title: chapOf(ch).name, chap: ch, timed: chronoOn(), items: series(ch, 10), i: 0, res: [] }] });
   // validation d'un chapitre : 5 questions de plus en plus dures, chacune dans son temps ; 4 justes dans les temps pour valider
   function newValid(ch) {
     const items = []; let prev = null;
     for (const d of [1, 2, 2, 3, 3]) { const t = pickType(ch, prev, true); prev = t; items.push(G.gen(t, d)); }
-    return { date: dayKey(), kind: 'prac', valid: ch, b: 0, startEst: estimate(), done: false, mastered: [],
+    return { date: dayKey(), kind: 'prac', ep: EP(), valid: ch, b: 0, startEst: estimate(), done: false, mastered: [],
       blocks: [{ id: 'valid', title: `Validation · ${chapOf(ch).name}`, chap: ch, timed: true, items, i: 0, res: [] }] };
   }
   // entraînement ciblé sur une notion (depuis les priorités) : 6 questions de difficulté croissante
-  const newFocus = t => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estimate(), done: false, mastered: [],
+  const newFocus = t => ({ date: dayKey(), kind: 'prac', ep: EP(), b: 0, startEst: estimate(), done: false, mastered: [],
     blocks: [{ id: 'prac', title: G.TYPES[t].label, chap: G.TYPES[t].chap, timed: chronoOn(), items: [1, 1, 2, 2, 3, 3].map(d => G.gen(t, Math.max(d, diffFor(t) - 1))), i: 0, res: [] }] });
 
   const blockName = b => (b.id === 'notion' ? 'Notion du jour' : b.title);
   const nOf = b => (b.items ? b.items.length : b.n);
   const blockDesc = b => ({ warm: `${nOf(b)} calculs au pavé numérique`, rev: `${plural(nOf(b), 'notion')} à revoir aujourd'hui`,
-    notion: `${b.title} : fiche, puis ${nOf(b)} questions`, defi: `${nOf(b)} questions mélangées, 80 s chacune`, prac: `${nOf(b)} questions` })[b.id];
-  const blockTime = b => `${Math.max(1, Math.round(({ warm: 15, rev: 70, notion: 75, defi: 80 }[b.id] || 60) * nOf(b) / 60 + (b.id === 'notion' ? 1 : 0)))} min`;
+    notion: `${b.title} : fiche, puis ${nOf(b)} questions`, defi: `${nOf(b)} questions mélangées, ${defiSec()} s chacune`, prac: `${nOf(b)} questions` })[b.id];
+  const blockTime = b => `${Math.max(1, Math.round(({ warm: 15, rev: 70, notion: 75, defi: defiSec() }[b.id] || 60) * nOf(b) / 60 + (b.id === 'notion' ? 1 : 0)))} min`;
 
   // ---------- Navigation ----------
   window.AM = { view: 'home' };
@@ -264,12 +290,12 @@
   }
   function renderHome() {
     if (S.session && S.session.date !== dayKey()) { S.session = null; save(); }
-    const d = daysUntil(), est = estimate(), k = streakNow(), doneToday = S.streak.last === dayKey(), s = S.session, running = s && !s.done;
+    const d = daysUntil(), est = estimate(), k = streakNow(), doneToday_ = doneToday(), s = S.session, running = s && !s.done;
     const when = d > 1 ? `TAGE MAGE dans ${d} jours` : d === 1 ? 'TAGE MAGE demain' : d === 0 ? 'TAGE MAGE aujourd\'hui' : 'Prochain passage en mars';
     const hr = new Date().getHours(), hello = hr >= 18 || hr < 5 ? 'Bonsoir' : 'Bonjour';
     const plan = running ? s.blocks : planBlocks();
     const steps = plan.map((b, i) => {
-      const st = running ? (i < s.b ? 'done' : i === s.b ? 'cur' : '') : doneToday ? 'done' : '';
+      const st = running ? (i < s.b ? 'done' : i === s.b ? 'cur' : '') : doneToday_ ? 'done' : '';
       return `<li class="${st}"><span class="ic">${st === 'done' ? ICON.check : ''}</span><span>${blockName(b)}${b.id === 'notion' ? `<small>${b.title}</small>` : ''}</span><span class="d">${blockTime(b)}</span></li>`;
     }).join('');
     let card;
@@ -277,7 +303,7 @@
       card = `<div class="sess-h"><b>Séance du jour</b><span class="sub">En cours · bloc ${s.b + 1} sur ${s.blocks.length}</span></div>
         <ul class="steps" aria-label="Déroulé de la séance">${steps}</ul>
         <button class="go" id="h-go">Reprendre</button>`;
-    } else if (doneToday) {
+    } else if (doneToday_) {
       card = `<div class="done-row">${ICON.check}<div><b>Séance du jour terminée</b><p class="sub">Reviens demain pour garder ta série.</p></div></div>
         <button class="btn2 wide-btn" id="h-go">Faire une séance bonus</button>`;
     } else {
@@ -291,11 +317,15 @@
       <div class="today-h">${MARK}<div><p class="hello">${hello}</p><p class="sub">${when}</p></div>
         <button class="icon-btn help-btn" id="h-help" aria-label="Comment utiliser l'appli">?</button>
         <span class="chip-streak${k ? ' on' : ''}" title="Jours d'affilée" aria-label="${plural(k, 'jour')} d'affilée">${ICON.flame}${k}</span></div>
+      ${epSeg()}
       <section class="box sess">${card}</section>
       ${p ? `<button class="row-link"${fam(p.c.id)} data-focus="${p.t}"><span class="rl-k">Ta priorité · <span class="famt">${famName(p.c.id)}</span></span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
-      <button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · objectif 36</span></span>
-        <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i><b style="left:${36 / 60 * 100}%"></b></span>${ICON.chev}</button>`;
+      ${RAIS() ? `<button class="row-link" id="h-note"><span class="rl-k">Maîtrise du raisonnement</span><span class="rl-t">${estTxt(est)}<span class="rl-s"> · 3 à 5 énigmes par épreuve, à traiter en premier</span></span>
+        <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i></span>${ICON.chev}</button>`
+      : `<button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · objectif 36</span></span>
+        <span class="mini-gauge" aria-hidden="true"><i style="width:${est / 60 * 100}%"></i><b style="left:${36 / 60 * 100}%"></b></span>${ICON.chev}</button>`}`;
     $('h-go').onclick = startDaily;
+    bindEp($('scr-home'), renderHome);
     $('h-help').onclick = () => $('help').showModal();
     $('h-note').onclick = () => go('prog');
     $('scr-home').querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
@@ -304,7 +334,7 @@
   function startFocus(t) { S.prac = { ...newFocus(t), from: AM.view === 'prog' ? 'prog' : AM.view === 'chapter' ? 'chapter' : 'home' }; save(); runRef = 'prac'; go('run'); }
   function startDaily() {
     const s = S.session;
-    if (!(s && s.date === dayKey() && !s.done)) { S.session = newDaily(S.streak.last === dayKey() ? 'bonus' : 'daily'); save(); }
+    if (!(s && s.date === dayKey() && !s.done)) { S.session = newDaily(doneToday() ? 'bonus' : 'daily'); save(); }
     runRef = 'session'; go('run');
   }
 
@@ -365,7 +395,7 @@
   function renderQcm(s, blk, q, el) {
     const a = blk.answered;
     const head = topBar(s, subOf(blk)) + (blk.timed && !a ? '<div class="pbar timer" id="r-timer"><div style="width:100%"></div></div>' : pbar(blk));
-    const qbox = `<div class="box qbox"${fam(q.chap)}><span class="qchip">${chapOf(q.chap).name}</span>${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<p class="qtext">${q.text}</p></div>`;
+    const qbox = `<div class="box qbox"${fam(q.chap)}><span class="qchip">${chapOf(q.chap).name}</span>${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<div class="qtext">${q.text}</div></div>`;
     if (a) {
       el.innerHTML = `<div class="runq">${head}${qbox}${answerPills(q, a)}${sheet(q, a)}</div>`;
       foldExtras(el);
@@ -514,8 +544,8 @@
       s.validOk = good; s.passed = good >= 4;
       if (s.passed) S.valid[s.valid] = { d: dayKey(), ok: good };
     }
-    if (s.kind === 'daily') { completeDay(); const n = s.blocks.find(b => b.id === 'notion'); if (n) S.lastNotion = n.chap; }
-    S.history[dayKey()] = s.endEst;
+    if (s.kind === 'daily') { completeDay(); S.doneEp[s.ep || 'calc'] = dayKey(); const n = s.blocks.find(b => b.id === 'notion'); if (n) S.lastNotion = n.chap; }
+    if ((s.ep || 'calc') === 'calc') S.history[dayKey()] = s.endEst;
     save(); renderRun(); window.scrollTo(0, 0);
   }
   function renderBilan(s, el) {
@@ -533,7 +563,7 @@
         ${s.kind === 'daily' ? `<p class="sub">${ICON.flame} ${plural(k, 'jour')} d'affilée${k >= (S.streak.best || 0) && k > 1 ? ' · record' : ''}</p>` : ''}</div>
       <div class="stat-row">
         <div class="stat"><small>Justes</small><b>${ok}/${all.length}</b></div>
-        <div class="stat"><small>Note estimée</small><b>${s.endEst}${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : '−'}${Math.abs(delta)}</span>` : ''}</b></div>
+        <div class="stat"><small>${RAIS() ? 'Maîtrise' : 'Note estimée'}</small><b>${estTxt(s.endEst)}${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : '−'}${RAIS() ? Math.max(1, Math.round(Math.abs(delta) / 60 * 100)) : Math.abs(delta)}</span>` : ''}</b></div>
         ${avgT !== null ? `<div class="stat"><small>Temps moyen</small><b>${avgT} s</b></div>` : ''}
         ${s.blocks.some(b => b.timed && b.id !== 'defi') ? `<div class="stat"><small>Dans les temps</small><b>${qcm.filter(r => r.ok && r.inTime).length}/${qcm.length}</b></div>` : ''}
       </div>
@@ -575,7 +605,7 @@
     el.innerHTML = `<div class="runq"><div class="run-top"><button class="icon-btn" id="r-quit" aria-label="Quitter l'épreuve (le chrono continue)">${ICON.x}</button>
       <div class="run-title">Épreuve blanche<small>Question ${e.cur + 1} sur 15 · ${blank} sans réponse</small></div><span class="clock" id="r-clock"></span></div>
       <div class="xgrid" id="x-grid">${e.items.map((_, i) => `<button class="${i === e.cur ? 'cur' : ''}${e.ans[i] !== null ? ' done' : ''}" data-q="${i}" aria-label="Question ${i + 1}${e.ans[i] !== null ? ', répondue' : ''}">${i + 1}</button>`).join('')}</div>
-      <div class="box"><p class="qtext">${q.text}</p></div>
+      <div class="box"><div class="qtext">${q.text}</div></div>
       <div class="opts" id="r-opts">${q.choices.map((c, i) => `<button class="opt${a === i ? ' sel' : ''}" data-i="${i}" aria-pressed="${a === i}"><span class="l">${LET[i]}</span><span class="v">${c.h}</span></button>`).join('')}</div>
       <div class="xnav">${e.cur ? '<button class="btn2" id="x-prev">Précédente</button>' : '<span></span>'}${e.cur < 14 ? '<button class="btn2" id="x-next">Suivante</button>' : '<span></span>'}</div>
       <div id="x-end"><button class="btn2 wide-btn" id="x-finish">Terminer l'épreuve</button></div></div>`;
@@ -803,7 +833,7 @@
   // étapes d'un chapitre : lu, récité (si la fiche le permet), validé
   const stepsOf = c => [['Fiche', !!S.read[c.id]], ...(F.FICHE2[c.id] ? [['Récité', recallOk(c.id)]] : []), ['Validé', !!S.valid[c.id]]];
   function renderChap() {
-    const el = $('scr-chap'), later = G.CHAPTERS.filter(c => !c.ready);
+    const el = $('scr-chap'), later = G.CHAPTERS.filter(c => !c.ready && inEp(c));
     const started = c => !!S.read[c.id] || chapCount(c.id) > 0;
     const groups = [
       ['À continuer', ready().filter(c => started(c) && !S.valid[c.id])],
@@ -816,10 +846,11 @@
         <span class="rl-s">${FREQ[c.freq]} au TAGE MAGE${st.m === null ? '' : ` · maîtrise ${Math.round(st.m * 100)} %`}</span>
         <span class="pips">${stepsOf(c).map(([l, on]) => `<i class="${on ? 'on' : ''}">${on ? ICON.check : ''}${l}</i>`).join('')}</span>${ICON.chev}</button>`;
     };
-    el.innerHTML = `<div><h2 class="t">Chapitres</h2><p class="sub">Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.</p></div>${modesHtml()}`
+    el.innerHTML = `<div><h2 class="t">Chapitres</h2><p class="sub">${RAIS() ? 'Les énigmes du sous-test Raisonnement et argumentation : 3 à 5 questions sur 15, à faire en premier. Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.' : 'Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.'}</p></div>${epSeg()}${RAIS() ? '' : modesHtml()}`
       + groups.map(([t, l]) => `<p class="eyebrow tip-group">${t} · ${l.length}</p><div class="chlist">${l.map(row).join('')}</div>`).join('')
       + (later.length ? `<p class="sub small later">Pour le passage de mars : ${later.map(c => c.name).join(', ')}</p>` : '');
-    $('m-exam').onclick = startExam;
+    if ($('m-exam')) $('m-exam').onclick = startExam;
+    bindEp(el, renderChap);
     el.querySelectorAll('[data-chap]').forEach(b => { b.onclick = () => openChapter(b.dataset.chap); });
   }
   // page d'un chapitre : fiche, entraînement, notions une par une, astuces
@@ -993,7 +1024,7 @@
   // erreurs des 30 derniers jours, par cause
   function errBox() {
     const since = dayKey(-30);
-    const recent = S.errs.filter(e => e[0] >= since);
+    const recent = S.errs.filter(e => e[0] >= since && typeEp(e[1]) === EP());
     if (!recent.length) return '';
     const by = {}; recent.forEach(e => { by[e[2]] = (by[e[2]] || 0) + 1; });
     const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<tr><td>${G.CAUSES[c] || 'Erreur de calcul probable'}</td><td class="num">${n}</td></tr>`).join('');
@@ -1013,7 +1044,7 @@
   }
   // notions à retravailler : vues mais fragiles, triées par erreurs récentes
   function weakBox() {
-    const list = Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && s.box <= 1)
+    const list = Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && typeEp(t) === EP() && s.box <= 1)
       .map(([t, s]) => ({ t, err: recentErrors(t, 5), m: typeMastery(t) ?? 0 })).sort((a, b) => b.err - a.err || a.m - b.m).slice(0, 8);
     if (!list.length) return '';
     return `<div class="box"><p class="eyebrow">À retravailler</p>${list.map(x => `<div class="prio-row"><div class="prio-t"><b>${G.TYPES[x.t].label}</b><span>${chapOf(G.TYPES[x.t].chap).name} · ${x.err ? `${plural(x.err, 'erreur')} sur les 5 dernières` : `maîtrise ${Math.round(x.m * 100)} %`}</span></div><button class="btn2 prio-go" data-focus="${x.t}">Travailler</button></div>`).join('')}</div>`;
@@ -1131,22 +1162,26 @@
     }).join('');
     const view = PROG_VIEWS.some(([id]) => id === progView) ? progView : 'all';
     const body = {
-      all: `<div class="box"><div class="est"><span class="v">${est}</span><span class="u">/60</span><span class="l">note estimée en calcul</span></div>${gauge(est)}</div>
-      <div class="box"><p class="eyebrow">Évolution</p>${chart()}</div>
+      all: `${RAIS() ? `<div class="box"><div class="est"><span class="v">${estTxt(est)}</span><span class="l">maîtrise estimée du raisonnement</span></div><div class="gauge" aria-hidden="true"><div class="fill" style="width:${est / 60 * 100}%"></div></div>
+        <p class="sub small">Calculée sur tes 15 dernières questions de chaque chapitre, pondérée par leur fréquence au TAGE MAGE. Les énigmes valent 3 à 5 questions sur les 15 du sous-test.</p></div>`
+        : `<div class="box"><div class="est"><span class="v">${est}</span><span class="u">/60</span><span class="l">note estimée en calcul</span></div>${gauge(est)}</div>
+      <div class="box"><p class="eyebrow">Évolution</p>${chart()}</div>`}
       ${recordsBox()}
       ${syncBox()}
       <div class="reset" id="p-reset"><button class="ghost-btn" id="p-reset-ask">Réinitialiser ma progression TAGE MAGE</button></div>`,
       notions: `<div class="box"><p class="eyebrow">Par chapitre</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Chapitre</th><th class="num">Maîtrise</th><th class="num">Faites</th><th class="num">Temps</th></tr></thead><tbody>${chapRows}</tbody></table></div>
         <p class="sub small">Maîtrise sur les 15 dernières questions : juste en moins de 90 s = 1 point, juste mais lent = 0,6.</p></div>
       ${notionsBox()}
-      <div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>
+      ${RAIS() ? '' : `<div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>`}
       <p class="sub small center">${plural(Object.keys(S.sr).length, 'notion')} suivie${Object.keys(S.sr).length > 1 ? 's' : ''}, ${dueNotions().length} à réviser aujourd'hui.</p>`,
       errs: (weakBox() + errBox()) || '<div class="box"><p class="sub">Aucune erreur enregistrée pour l\'instant. Tes notions fragiles et les causes de tes erreurs apparaîtront ici.</p></div>',
     }[view];
     $('scr-prog').innerHTML = `
       <div><h2 class="t">Progrès</h2></div>
+      ${epSeg()}
       <div class="seg seg3" role="tablist" aria-label="Vues">${PROG_VIEWS.map(([id, l]) => `<button role="tab" data-pv="${id}" aria-selected="${id === view}">${l}</button>`).join('')}</div>
       ${body}`;
+    bindEp($('scr-prog'), renderProg);
     $('scr-prog').querySelectorAll('[data-pv]').forEach(b => { b.onclick = () => { progView = b.dataset.pv; renderProg(); window.scrollTo(0, 0); }; });
     $('scr-prog').querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
     if ($('sy-exp')) bindSync();

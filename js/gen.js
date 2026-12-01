@@ -1301,6 +1301,9 @@
     { id: 'digitcount', chap: 'ent', title: 'Compter des chiffres', rule: '1 à 9 : 9 chiffres ; 10 à 99 : 180 ; 100 à 999 : 2 700 ; puis 4 par nombre.', ex: 'De 1 à 1 253 : 9 + 180 + 2 700 + 254 × 4 = 3 905' },
     { id: 'pow10', chap: 'pui', title: 'Puissances de 10', rule: 'Multiplie les chiffres, puis compte zéros et décimales : 10ᵖ × 10ᵠ = 10ᵖ⁺ᵠ.', ex: '0,003 × 4 000 = 12' },
   ];
+  // Raisonnement (sous-test 3) : ses générateurs, astuces et chapitres viennent de rais.js
+  const raisInstall = root.AMRaisInstall || (typeof require === 'function' ? (() => { try { return require('./rais.js'); } catch (e) { return null; } })() : null);
+  const RAIS_CHAPS = raisInstall ? raisInstall({ def, numQ, E, nf, pick, int, shuffle, TIPS, CAUSES }) : [];
   const TIP = Object.fromEntries(TIPS.map(t => [t.id, t]));
   // notions (types de QCM et automatismes) qui entraînent chaque astuce
   TIPS.forEach(t => { t.types = Object.values(T).filter(x => x.tip === t.id).map(x => x.id); t.autos = Object.entries(AUTO).filter(([, a]) => a.tip === t.id).map(([k]) => k); });
@@ -1323,7 +1326,8 @@
     { id: 'ent', name: 'Inconnues entières', fiches: '69', freq: 5, w: 0.03, step: 4 },
     { id: 'divers', name: 'Suites, combinatoire…', fiches: '51–53, 63…', freq: 2, w: 0.08, step: 'mars' },
   ];
-  CHAPTERS.forEach(c => { c.ready = Object.values(T).some(t => t.chap === c.id); });
+  CHAPTERS.push(...RAIS_CHAPS);
+  CHAPTERS.forEach(c => { c.ready = Object.values(T).some(t => t.chap === c.id); c.ep = c.ep || 'calc'; });
   const TIP_GROUPS = [{ id: 'mental', name: 'Calcul mental' }, ...CHAPTERS.map(c => ({ id: c.id, name: c.name }))];
 
   const FICHES = {

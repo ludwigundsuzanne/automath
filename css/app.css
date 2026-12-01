@@ -644,3 +644,18 @@ body.focus { padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
 .pyviz text { font-family: var(--f-num); font-size: 14px; font-weight: 700; fill: var(--ink); }
 .sq-list.py { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 #tricks-py code { white-space: nowrap; }
+
+/* Raisonnement : sélecteur d'épreuve, familles de chapitres, énoncés à listes et tableaux */
+.ep-seg { margin: 2px 0; }
+[data-fam="r-log"] { --ch: #2B59FF; }
+[data-fam="r-ord"] { --ch: #EA580C; }
+[data-fam="r-cal"] { --ch: #0D9488; }
+[data-fam="r-fam"] { --ch: #7C3AED; }
+[data-fam="r-mot"] { --ch: #DB2777; }
+.qtext .qlist, .exb .qlist { margin: 8px 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.qbox .qtext .qlist { font-size: 16px; }
+.qtab { border-collapse: collapse; font-size: 12px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.qtab th, .qtab td { border: 1px solid var(--line); padding: 3px 4px; text-align: center; }
+.qtab th { background: var(--bg); font-weight: 700; }
+.qtab td:first-child { text-align: left; font-weight: 600; }
+.opt .v { overflow-wrap: anywhere; }

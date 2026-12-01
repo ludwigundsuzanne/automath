@@ -257,6 +257,7 @@
 <dialog class="help" id="help" aria-labelledby="help-t">
   <div class="help-in">
     <div class="help-h"><h2 class="t" id="help-t">Comment ça marche</h2><button class="icon-btn" id="help-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="help-row"><b>Calcul ou Raisonnement</b><p>Le sélecteur en haut de l'accueil, des chapitres et des progrès choisit l'épreuve : le calcul, ou les énigmes du sous-test Raisonnement (logique, menteurs, calendrier, placements…). Chacune a sa séance du jour, ses chapitres et sa note.</p></div>
     <div class="help-row"><b>Aujourd'hui</b><p>Ta séance du jour, 10 à 30 min : échauffement, révisions, une notion, un défi chrono. Un seul bouton à toucher chaque jour. L'appli choisit pour toi ce qui te fera gagner le plus de points.</p></div>
     <div class="help-row"><b>Chapitres</b><p>Pour approfondir un chapitre, suis ses 3 étapes : <em>Comprendre</em> (la fiche), <em>Retenir</em> (réciter les formules de tête), <em>Valider</em> (5 questions chronométrées). Le bouton « Prochaine étape » te dit quoi faire. L'épreuve blanche (15 questions, 20 min) est en haut.</p></div>
     <div class="help-row"><b>Réflexes</b><p>Le par-cœur qui fait gagner des secondes : carrés, cubes, tables, alphabet, « carré ou cube ? », le sprint de 3 min et les astuces.</p></div>
@@ -266,8 +267,10 @@
 </dialog>
 
 <script src="js/mental.js"></script>
+<script src="js/rais.js"></script>
 <script src="js/gen.js"></script>
 <script src="js/fiches.js"></script>
+<script src="js/fiches-rais.js"></script>
 <script src="js/app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

@@ -1,7 +1,7 @@
 // Service worker d'AutoMath : l'app marche hors ligne et se met à jour toute seule.
 // Fichiers de l'app : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 // Polices Google : cache d'abord.
-const CACHE = 'automath-v24';
+const CACHE = 'automath-v25';
 const SHELL = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const SHELL = [
   './js/mental.js',
   './js/gen.js',
   './js/fiches.js',
+  './js/rais.js',
+  './js/fiches-rais.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon-192.png',

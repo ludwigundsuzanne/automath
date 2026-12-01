@@ -50,12 +50,12 @@
   // Les sous-épreuves du TAGE MAGE. Pour en ajouter une (conditions minimales, logique, expression…) :
   // ses chapitres et générateurs dans un fichier comme rais.js (chapitres marqués ep: 'id'), ses fiches, puis une entrée ici.
   //  note : '60' = note estimée sur 60 (épreuve complète) ; 'pct' = maîtrise en % (partie d'un sous-test)
-  //  warm : échauffement au pavé numérique ; exam : épreuve blanche ; defi : secondes par question au défi chrono
+  //  warm : échauffement au pavé numérique ; exam : épreuve blanche (n questions, min minutes, niveaux) ; defi : secondes par question au défi chrono
   const EPREUVES = {
-    calc: { name: 'Calcul', note: '60', warm: true, exam: true, defi: DEFI_SEC, of: 'en calcul',
+    calc: { name: 'Calcul', note: '60', warm: true, exam: { n: 15, min: 20, lv: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3], what: '15 questions · 20 min · comme le jour J' }, defi: DEFI_SEC, of: 'en calcul',
       intro: 'Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.',
       order: ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'] },
-    rais: { name: 'Raisonnement', note: 'pct', warm: false, exam: false, defi: 100, of: 'du raisonnement',
+    rais: { name: 'Raisonnement', note: 'pct', warm: false, exam: { n: 5, min: 8, lv: [1, 2, 2, 3, 3], what: '5 énigmes · 8 min · le temps qu\'elles prennent le jour J' }, defi: 100, of: 'du raisonnement',
       intro: 'Les énigmes du sous-test Raisonnement et argumentation : 3 à 5 questions sur 15, à faire en premier. Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.',
       order: ['lof', 'ment', 'coup', 'ordre', 'cal', 'fam', 'plac', 'opti', 'tab', 'mots'] },
   };
@@ -65,9 +65,12 @@
   const inEp = c => c.ep === EP();
   const typeEp = t => { const c = G.TYPES[t] && G.CHAPTERS.find(x => x.id === G.TYPES[t].chap); return c ? c.ep : null; };
   if (S.session && (S.session.ep || 'calc') !== EP()) { S.sessions[S.session.ep || 'calc'] = S.session; S.session = S.sessions[EP()] || null; }
+  if (!S.examBy || typeof S.examBy !== 'object') S.examBy = {};
+  if (S.exam && (S.exam.ep || 'calc') !== EP()) { S.examBy[S.exam.ep || 'calc'] = S.exam; S.exam = S.examBy[EP()] || null; }
   function setEp(e) {
     if (e === EP()) return;
-    S.sessions[EP()] = S.session; S.prefs.ep = e; S.session = S.sessions[e] || null; save();
+    S.sessions[EP()] = S.session; S.examBy[EP()] = S.exam;
+    S.prefs.ep = e; S.session = S.sessions[e] || null; S.exam = S.examBy[e] || null; save();
   }
   const EPS = Object.entries(EPREUVES).filter(([id]) => G.CHAPTERS.some(c => c.ep === id && c.ready)).map(([id, e]) => [id, e.name]);
   const epSeg = () => `<div class="ep-seg" role="group" aria-label="Épreuve">${EPS.map(([id, l]) => `<button data-ep="${id}" aria-pressed="${EP() === id}">${l}</button>`).join('')}</div>`;
@@ -601,11 +604,14 @@
   const EXAM_MS = 20 * 60 * 1000;
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const mmss = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  const examLeft = e => Math.max(0, e.start + EXAM_MS - Date.now());
+  const examMs = e => (e.min ? e.min * 60000 : EXAM_MS);
+  const examLeft = e => Math.max(0, e.start + examMs(e) - Date.now());
+  const lastQ = e => e.items.length - 1;
+  const epExams = () => S.exams.filter(x => (x.ep || 'calc') === EP());
   // comme au TAGE MAGE : 5 faciles, 5 moyennes, 5 difficiles, mélangées ; chapitres tirés selon leur poids
   function newExam() {
-    const cs = ready(), items = [], used = new Set();
-    for (const lv of shuffle([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3])) {
+    const cs = ready(), items = [], used = new Set(), X = CFG().exam;
+    for (const lv of shuffle(X.lv.slice())) {
       let t, tries = 0;
       do {
         const c = wpick(cs, cs.map(x => x.w)), ts = G.typesOf(c.id), same = ts.filter(x => G.TYPES[x].lvl === lv);
@@ -613,11 +619,11 @@
       } while (used.has(t) && ++tries < 40);
       used.add(t); items.push(G.gen(t, lv));
     }
-    return { start: Date.now(), items, ans: items.map(() => null), times: items.map(() => 0), cur: 0, done: false };
+    return { ep: EP(), min: X.min, start: Date.now(), items, ans: items.map(() => null), times: items.map(() => 0), cur: 0, done: false };
   }
   let examEnter = 0;
   function examLeave(e) { if (examEnter) { e.times[e.cur] += Date.now() - examEnter; examEnter = 0; } }
-  function examGo(e, i) { examLeave(e); e.cur = Math.max(0, Math.min(14, i)); save(); renderRun(); window.scrollTo(0, 0); }
+  function examGo(e, i) { examLeave(e); e.cur = Math.max(0, Math.min(lastQ(e), i)); save(); renderRun(); window.scrollTo(0, 0); }
   function startExam() { if (!S.exam) { S.exam = newExam(); save(); } runRef = 'exam'; go('run'); }
   function renderExam(el) {
     const e = S.exam;
@@ -625,12 +631,12 @@
     if (examLeft(e) <= 0) { finishExam(e); return; }
     const q = e.items[e.cur], a = e.ans[e.cur], blank = e.ans.filter(x => x === null).length, fl = (e.flag ||= e.items.map(() => false));
     el.innerHTML = `<div class="runq"><div class="run-top"><button class="icon-btn" id="r-quit" aria-label="Quitter l'épreuve (le chrono continue)">${ICON.x}</button>
-      <div class="run-title">Épreuve blanche<small>Question ${e.cur + 1}/15 · ${blank} sans réponse</small></div><span class="clock" id="r-clock"></span></div>
+      <div class="run-title">Épreuve blanche<small>Question ${e.cur + 1}/${e.items.length} · ${blank} sans réponse</small></div><span class="clock" id="r-clock"></span></div>
       <div class="xgrid" id="x-grid">${e.items.map((_, i) => `<button class="${i === e.cur ? 'cur' : ''}${e.ans[i] !== null ? ' done' : ''}${fl[i] ? ' flag' : ''}" data-q="${i}" aria-label="Question ${i + 1}${e.ans[i] !== null ? ', répondue' : ', sans réponse'}${fl[i] ? ', à revoir' : ''}">${i + 1}</button>`).join('')}</div>
       <div class="xlegend" aria-hidden="true"><span><i style="background:var(--accent-soft)"></i>répondue</span><span><i style="background:var(--paper);border:1px solid var(--line)"></i>sans réponse</span><span><i style="background:var(--mark)"></i>à revoir</span></div>
       <div class="box"><div class="qtext">${q.text}</div></div>
       <div class="opts" id="r-opts">${q.choices.map((c, i) => `<button class="opt${a === i ? ' sel' : ''}" data-i="${i}" aria-pressed="${a === i}"><span class="l">${LET[i]}</span><span class="v">${c.h}</span></button>`).join('')}</div>
-      <div class="xnav">${e.cur ? '<button class="btn2" id="x-prev">Précédente</button>' : '<span></span>'}<button class="btn2 flag-btn" id="x-flag" aria-pressed="${!!fl[e.cur]}">${fl[e.cur] ? 'À revoir ✓' : 'À revoir'}</button>${e.cur < 14 ? '<button class="btn2" id="x-next">Suivante</button>' : '<span></span>'}</div>
+      <div class="xnav">${e.cur ? '<button class="btn2" id="x-prev">Précédente</button>' : '<span></span>'}<button class="btn2 flag-btn" id="x-flag" aria-pressed="${!!fl[e.cur]}">${fl[e.cur] ? 'À revoir ✓' : 'À revoir'}</button>${e.cur < lastQ(e) ? '<button class="btn2" id="x-next">Suivante</button>' : '<span></span>'}</div>
       <div id="x-end"><button class="btn2 wide-btn" id="x-finish">Terminer l'épreuve</button></div></div>`;
     examEnter = Date.now();
     $('r-opts').onclick = ev => {
@@ -640,7 +646,7 @@
       el.querySelectorAll('.opt').forEach(o => { o.classList.toggle('sel', o === b); o.setAttribute('aria-pressed', o === b); });
       // on passe à la question suivante sans réponse, comme on le ferait sur papier
       const nextBlank = [...e.ans.keys()].find(i => i > e.cur && e.ans[i] === null);
-      advanceTimer = setTimeout(() => examGo(e, nextBlank ?? (e.cur < 14 ? e.cur + 1 : e.cur)), 280);
+      advanceTimer = setTimeout(() => examGo(e, nextBlank ?? (e.cur < lastQ(e) ? e.cur + 1 : e.cur)), 280);
     };
     $('x-grid').onclick = ev => { const b = ev.target.closest('[data-q]'); if (b) examGo(e, +b.dataset.q); };
     $('x-flag').onclick = () => { fl[e.cur] = !fl[e.cur]; save(); examGo(e, e.cur); };
@@ -664,7 +670,7 @@
   function finishExam(e) {
     if (e.done) return;
     stopClock(); examLeave(e);
-    e.done = true; e.used = Math.min(EXAM_MS, Date.now() - e.start);
+    e.done = true; e.used = Math.min(examMs(e), Date.now() - e.start);
     let ok = 0;
     e.items.forEach((q, i) => {
       const a = e.ans[i]; if (a === null) return;
@@ -673,31 +679,31 @@
       recordQ(q, good, e.times[i], good ? null : why ? why[0] : '?');
     });
     e.ok = ok;
-    S.exams.push({ d: dayKey(), score: 4 * ok, ok, blank: e.ans.filter(x => x === null).length, used: e.used });
-    if (S.exams.length > 60) S.exams.shift();
-    S.history[dayKey()] = estimate();
+    S.exams.push({ d: dayKey(), ep: e.ep || 'calc', n: e.items.length, score: 4 * ok, ok, blank: e.ans.filter(x => x === null).length, used: e.used });
+    if (S.exams.length > 120) S.exams.shift();
+    if ((e.ep || 'calc') === 'calc') S.history[dayKey()] = estimate();
     save(); renderRun(); window.scrollTo(0, 0);
   }
   function renderExamResult(e, el) {
-    const score = 4 * e.ok, blank = e.ans.filter(x => x === null).length, best = Math.max(...S.exams.map(x => x.score));
-    const slow = e.times.filter(t => t > 120000).length;
+    const score = 4 * e.ok, blank = e.ans.filter(x => x === null).length, mine = S.exams.filter(x => (x.ep || 'calc') === (e.ep || 'calc')), best = Math.max(...mine.map(x => x.score));
+    const slow = e.times.filter(t => t > 120000).length, n = e.items.length, full = n === 15;
     const advice = [
-      score >= 36 ? 'Tu es dans ton objectif (36–41).' : `Il te manque ${36 - score} points, soit ${Math.ceil((36 - score) / 4)} bonne${Math.ceil((36 - score) / 4) > 1 ? 's' : ''} réponse${Math.ceil((36 - score) / 4) > 1 ? 's' : ''}, pour atteindre 36.`,
+      !full ? (e.ok === n ? `Sans faute : ${n} énigmes sur ${n}. Garde ce rythme, environ 1 min 30 par énigme.` : `${e.ok} sur ${n} : relis la correction des énigmes ratées, chacune vaut 4 points le jour J.`) : score >= 36 ? 'Tu es dans ton objectif (36–41).' : `Il te manque ${36 - score} points, soit ${Math.ceil((36 - score) / 4)} bonne${Math.ceil((36 - score) / 4) > 1 ? 's' : ''} réponse${Math.ceil((36 - score) / 4) > 1 ? 's' : ''}, pour atteindre 36.`,
       blank ? `${plural(blank, 'question')} sans réponse : au hasard, tu aurais gagné en moyenne ${nfmt(blank * 0.8)} point${blank * 0.8 >= 2 ? 's' : ''}. Réponds toujours.` : '',
       slow ? `Tu as passé plus de 2 minutes sur ${plural(slow, 'question')}. Au-delà de 80 s, réponds au mieux et passe à la suite.` : '',
     ].filter(Boolean).map(t => `<p>${t}</p>`).join('');
     const rows = e.items.map((q, i) => {
       const a = e.ans[i], st = a === null ? ['blank', '–'] : a === q.ans ? ['ok', '✓'] : ['ko', '✗'], why = a !== null && a !== q.ans ? (q.choices[a] || {}).why : null;
       return `<details class="xrow ${st[0]}"><summary><span class="xn">${i + 1}</span><span class="xc">${G.TYPES[q.type].label}<small>${chapOf(q.chap).name}</small></span><span class="xt">${Math.round(e.times[i] / 1000)} s</span><span class="xs">${st[1]}</span></summary>
-        <div class="xbody"><p class="qtext">${q.text}</p>
+        <div class="xbody"><div class="qtext">${q.text}</div>
         <p class="sub">${a === null ? 'Sans réponse' : `Ta réponse : ${LET[a]} (${q.choices[a].h})`} · bonne réponse : ${LET[q.ans]} (${q.choices[q.ans].h})</p>
         ${why ? `<div class="diag"><b>${G.CAUSES[why[0]]}</b><span>${why[1]}</span></div>` : ''}<div class="exs">${q.exp}${tipBox(q.tip)}</div></div></details>`;
     }).join('');
     el.innerHTML = `
-      <div class="box center"><p class="eyebrow">Épreuve blanche terminée</p><div class="est big"><span class="v">${score}</span><span class="u">/60</span></div>${gauge(score)}
-        ${score >= best && S.exams.length > 1 ? '<span class="badge">Nouveau record</span>' : ''}</div>
+      <div class="box center"><p class="eyebrow">Épreuve blanche terminée${full ? '' : ` · ${EPREUVES[e.ep].name}`}</p>${full ? `<div class="est big"><span class="v">${score}</span><span class="u">/60</span></div>${gauge(score)}` : `<div class="est big"><span class="v">${e.ok}</span><span class="u">/${n}</span></div><p class="sub">${score} points gagnés, à 4 points l'énigme</p>`}
+        ${score >= best && mine.length > 1 ? '<span class="badge">Nouveau record</span>' : ''}</div>
       <div class="stat-row">
-        <div class="stat"><small>Justes</small><b>${e.ok}/15</b></div>
+        <div class="stat"><small>Justes</small><b>${e.ok}/${n}</b></div>
         <div class="stat"><small>Sans réponse</small><b>${blank}</b></div>
         <div class="stat"><small>Temps</small><b>${mmss(e.used)}</b></div>
       </div>
@@ -843,9 +849,10 @@
     $('tr-ko').onclick = () => mark(false);
   }
   function modesHtml() {
-    const ex = S.exam && !S.exam.done ? S.exam : null, exLeft = ex ? examLeft(ex) : 0, bestExam = S.exams.length ? Math.max(...S.exams.map(x => x.score)) : null;
+    const ex = S.exam && !S.exam.done ? S.exam : null, exLeft = ex ? examLeft(ex) : 0, X = CFG().exam, mine = epExams(), full = X.n === 15;
+    const bestExam = mine.length ? (full ? `${Math.max(...mine.map(x => x.score))}/60` : `${Math.max(...mine.map(x => x.ok))}/${X.n}`) : null;
     return `<div class="modes">
-      <button class="mode primary" id="m-exam"><b>${ex ? (exLeft > 0 ? 'Reprendre l\'épreuve blanche' : 'Épreuve terminée : voir le résultat') : 'Épreuve blanche'}</b><span>${ex && exLeft > 0 ? `${mmss(exLeft)} restantes` : `15 questions · 20 min · comme le jour J${bestExam !== null ? ` · record ${bestExam}/60` : ''}`}</span></button>
+      <button class="mode primary" id="m-exam"><b>${ex ? (exLeft > 0 ? 'Reprendre l\'épreuve blanche' : 'Épreuve terminée : voir le résultat') : 'Épreuve blanche'}</b><span>${ex && exLeft > 0 ? `${mmss(exLeft)} restantes` : `${X.what}${bestExam !== null ? ` · record ${bestExam}` : ''}`}</span></button>
 </div>`;
   }
   const FREQ = ['', 'Rare', 'Peu fréquent', 'Assez fréquent', 'Fréquent', 'Très fréquent'];
@@ -1055,16 +1062,16 @@
     return `<div class="box"><p class="eyebrow">Tes erreurs sur 30 jours</p><table class="tbl"><tbody>${rows}</tbody></table></div>`;
   }
   function recordsBox() {
-    const ex = S.exams, best = ex.length ? Math.max(...ex.map(x => x.score)) : null;
-    const hist = ex.slice(-5).reverse().map(x => `<tr><td>${x.d.slice(8)}/${x.d.slice(5, 7)}</td><td class="num"><b>${x.score}</b>/60</td><td class="num sub">${x.ok}/15 justes</td></tr>`).join('');
+    const ex = epExams(), full = CFG().exam.n === 15, best = ex.length ? (full ? `${Math.max(...ex.map(x => x.score))}/60` : `${Math.max(...ex.map(x => x.ok))}/${CFG().exam.n}`) : null;
+    const hist = ex.slice(-5).reverse().map(x => `<tr><td>${x.d.slice(8)}/${x.d.slice(5, 7)}</td><td class="num"><b>${full ? x.score : x.ok}</b>/${full ? 60 : x.n}</td><td class="num sub">${x.ok}/${x.n || 15} justes</td></tr>`).join('');
     return `<div class="box"><p class="eyebrow">Tes chiffres</p><div class="stat-row stat-grid">
         <div class="stat"><small>Série en cours</small><b>${streakNow()} j</b></div>
         <div class="stat"><small>Meilleure série</small><b>${S.streak.best || 0} j</b></div>
-        <div class="stat"><small>Épreuve blanche</small><b>${best === null ? '–' : best + '/60'}</b></div>
+        <div class="stat"><small>Épreuve blanche</small><b>${best === null ? '–' : best}</b></div>
         <div class="stat"><small>Record au sprint</small><b>${S.sprints.best || '–'}</b></div>
         <div class="stat"><small>Questions faites</small><b>${S.total}</b></div>
         <div class="stat"><small>Chapitres validés</small><b>${ready().filter(c => S.valid[c.id]).length}/${ready().length}</b></div></div>
-      ${hist ? `<p class="sub small" style="margin-top:10px">Dernières épreuves blanches</p><table class="tbl"><tbody>${hist}</tbody></table>` : '<p class="sub small" style="margin-top:8px">Fais une épreuve blanche depuis l\'accueil pour mesurer ta note en conditions réelles.</p>'}</div>`;
+      ${hist ? `<p class="sub small" style="margin-top:10px">Dernières épreuves blanches</p><table class="tbl"><tbody>${hist}</tbody></table>` : '<p class="sub small" style="margin-top:8px">Fais une épreuve blanche depuis Chapitres pour te mesurer en conditions réelles.</p>'}</div>`;
   }
   // notions à retravailler : vues mais fragiles, triées par erreurs récentes
   function weakBox() {

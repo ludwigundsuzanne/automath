@@ -701,3 +701,7 @@ h1, h2, h3, .t, .hello, .next-name, .rl-t, .go, .big-btn, .mode b, .seg button, 
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ep-seg button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: none; } }
 :root[data-theme="dark"] .ep-seg button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: none; }
+/* logotype : une seule version visible selon le thème (plus spécifique que .nav-brand img) */
+.nav-brand img.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nav-brand img.logo-light { display: none; } :root:not([data-theme="light"]) .nav-brand img.logo-dark { display: block; } }
+:root[data-theme="dark"] .nav-brand img.logo-light { display: none; } :root[data-theme="dark"] .nav-brand img.logo-dark { display: block; }

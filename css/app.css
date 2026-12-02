@@ -751,3 +751,33 @@ button.subcard { cursor: pointer; transition: border-color .2s ease-out; }
 .subhead .est .v { font-size: 34px; }
 .subhead .go { min-height: 52px; font-size: 17px; }
 @media (min-width: 1000px) { #scr-home > .sess { grid-row: 2 / span 3; } }
+
+/* ===== Le mage ===== */
+.mage { display: block; flex: none; object-fit: contain; animation: mage-in .28s ease-out; }
+@keyframes mage-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .mage { animation: none; } }
+.today-h .mage { width: 48px; height: 48px; }
+@media (min-width: 1000px) { .today-h .mage { display: block; } }
+.coach { margin: -2px 0 2px; font-size: 15px; color: var(--muted); }
+.mage-says { display: flex; align-items: center; gap: 12px; }
+.mage-says p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.box > .mage-says + .lv { margin-top: 12px; }
+.sheet-h { display: flex; align-items: center; gap: 10px; }
+.cheer { margin: 0; font-size: 14px; color: var(--muted); }
+.box.center > .mage { margin: 0 auto 4px; }
+.lvup { border: 1.5px solid var(--mark); }
+
+/* ===== Niveaux et XP ===== */
+.lv { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.lv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lv-h b { font-family: var(--f-display); font-weight: 600; font-size: 16px; }
+.lv-h span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lv-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.lv-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease-out; }
+.lv.big .lv-bar { height: 10px; }
+.lvrow .rl-s { grid-column: 1; }
+.xprules { margin-top: 10px; }
+.xprules summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent-text); }
+/* mode sombre : le mage dans sa tuile blanche (charte, « fonds chargés »), pour garder le contraste du bleu Mage */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.mage { background: #FFFFFF; border-radius: 22%; padding: 3px; } }
+:root[data-theme="dark"] img.mage { background: #FFFFFF; border-radius: 22%; padding: 3px; }

@@ -1,7 +1,7 @@
 // Service worker de TageUp : l'app marche hors ligne et se met à jour toute seule.
 // Fichiers de l'app : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 // Polices Google : cache d'abord.
-const CACHE = 'automath-v30';
+const CACHE = 'automath-v32';
 const SHELL = [
   './',
   './index.html',
@@ -20,6 +20,22 @@ const SHELL = [
   './img/mascotte.png',
   './img/logotype.png',
   './img/logotype-blanc.png',
+  './img/mage/mage-neutre.svg',
+  './img/mage/mage-content.svg',
+  './img/mage/mage-concentre.svg',
+  './img/mage/mage-oups.svg',
+  './img/mage/mage-regard-haut.svg',
+  './img/mage/mage-clin-oeil.svg',
+  './img/mage/mage-reflexion.svg',
+  './img/mage/mage-endormi.svg',
+  './img/mage/anim/mage-attente.svg',
+  './img/mage/anim/mage-bravo.svg',
+  './img/mage/anim/mage-concentre.svg',
+  './img/mage/anim/mage-oups.svg',
+  './img/mage/anim/mage-objectif.svg',
+  './img/mage/anim/mage-clin.svg',
+  './img/mage/anim/mage-reflexion.svg',
+  './img/mage/anim/mage-pause.svg',
 ];
 
 self.addEventListener('install', event => {

@@ -1,7 +1,7 @@
 // Service worker de TageUp : l'app marche hors ligne et se met à jour toute seule.
 // Fichiers de l'app : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 // Polices Google : cache d'abord.
-const CACHE = 'automath-v32';
+const CACHE = 'automath-v33';
 const SHELL = [
   './',
   './index.html',
@@ -14,9 +14,11 @@ const SHELL = [
   './js/fiches-rais.js',
   './js/app.js',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/favicon-64.png',
+  './icons/tageup-192.png',
+  './icons/tageup-512.png',
+  './icons/tageup-maskable-512.png',
+  './icons/tageup-apple-180.png',
+  './icons/tageup-favicon-64.png',
   './img/mascotte.png',
   './img/logotype.png',
   './img/logotype-blanc.png',

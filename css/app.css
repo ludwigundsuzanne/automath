@@ -705,3 +705,49 @@ h1, h2, h3, .t, .hello, .next-name, .rl-t, .go, .big-btn, .mode b, .seg button, 
 .nav-brand img.logo-dark { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nav-brand img.logo-light { display: none; } :root:not([data-theme="light"]) .nav-brand img.logo-dark { display: block; } }
 :root[data-theme="dark"] .nav-brand img.logo-light { display: none; } :root[data-theme="dark"] .nav-brand img.logo-dark { display: block; }
+
+/* ===== Architecture des épreuves : aptitudes → sous-épreuves → chapitres ===== */
+.dim { display: flex; flex-direction: column; gap: 8px; }
+.subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.subcard { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border-radius: var(--r); border: 1.5px solid var(--line); background: var(--paper); min-height: 150px; }
+button.subcard { cursor: pointer; transition: border-color .2s ease-out; }
+@media (hover: hover) { button.subcard:hover { border-color: var(--accent); } }
+.subcard .sc-n { font-size: 12px; font-weight: 600; color: var(--accent-text); }
+.subcard b { font-family: var(--f-display); font-weight: 600; font-size: 16px; line-height: 1.25; }
+.subcard .sc-d { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.subcard .marches { width: 100%; margin-top: auto; padding-top: 6px; height: 30px; }
+.subcard .sc-s { font-size: 13px; font-weight: 600; }
+.subcard.soon { background: transparent; border-style: dashed; }
+.subcard.soon b { color: var(--muted); }
+.subcard .sc-soon { margin-top: auto; font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 10px; border-radius: 99px; background: var(--accent-50); }
+.subhead { display: flex; flex-direction: column; gap: 6px; }
+.subhead .go { margin-top: 10px; }
+.mode.exam { border: 1.5px solid var(--accent); background: var(--paper); }
+.mode.exam b { color: var(--accent-text); }
+.eplist { display: flex; flex-direction: column; gap: 8px; }
+.eplist .eyebrow { margin: 6px 0 0; }
+.eprow .marches { grid-column: 1; height: 26px; }
+.eplist .linkish { align-self: center; }
+.dim-l { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.subrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; border: 0; border-top: 1px dashed var(--line); background: transparent; }
+.subrow .marches { height: 24px; margin: 0; }
+.subrow .sr-t { display: flex; flex-direction: column; gap: 2px; }
+.subrow .sr-t b { font-family: var(--f-display); font-weight: 600; }
+.subrow .sr-t em { font-style: normal; color: var(--accent-text); margin-left: 4px; }
+.subrow .sr-t small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.subrow.soon { grid-template-columns: 1fr; }
+.subrow.soon b { color: var(--muted); }
+.rcard .rtag { font-size: 11px; font-weight: 600; color: var(--accent-text); background: var(--accent-50); border-radius: 99px; padding: 2px 8px; margin-bottom: 4px; }
+@media (min-width: 1000px) {
+  #scr-home > .eplist { grid-column: 2; }
+  #scr-chap { width: 100%; max-width: 900px; margin: 0 auto; }
+  .subgrid { gap: 14px; }
+  #scr-sub { width: 100%; max-width: 820px; margin: 0 auto; }
+}
+/* sous-épreuves à venir : présentes pour montrer la carte complète, mais discrètes */
+.subcard.soon { min-height: 0; background: transparent; border: 1.5px dashed var(--line); padding: 12px 14px; }
+.subcard.soon .sc-d { font-size: 12.5px; }
+.subcard.soon .sc-soon { margin-top: 6px; }
+.subhead .est .v { font-size: 34px; }
+.subhead .go { min-height: 52px; font-size: 17px; }
+@media (min-width: 1000px) { #scr-home > .sess { grid-row: 2 / span 3; } }

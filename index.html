@@ -22,13 +22,14 @@
   <nav class="tabbar" id="hdr" aria-label="Navigation">
     <div class="nav-brand"><img class="mark" src="img/mascotte.png" alt="" width="40" height="40"><img class="logotype logo-light" src="img/logotype.png" alt="TageUp" width="95" height="26"><img class="logotype logo-dark" src="img/logotype-blanc.png" alt="TageUp" width="95" height="26"></div>
     <button data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/></svg><span>Aujourd'hui</span></button>
-    <button data-go="chap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6M9 10.5h4"/></svg><span>Chapitres</span></button>
+    <button data-go="chap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6M9 10.5h4"/></svg><span>Épreuves</span></button>
     <button data-go="refl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/></svg><span>Réflexes</span></button>
     <button data-go="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/></svg><span>Progrès</span></button>
   </nav>
 
   <section class="scr" id="scr-home" aria-label="Accueil"></section>
-  <section class="scr" id="scr-chap" aria-label="Chapitres" hidden></section>
+  <section class="scr" id="scr-chap" aria-label="Épreuves" hidden></section>
+  <section class="scr" id="scr-sub" aria-label="Sous-épreuve" hidden></section>
   <section class="scr" id="scr-chapter" aria-label="Chapitre" hidden></section>
   <section class="scr" id="scr-fiche" aria-label="Fiche méthode" hidden></section>
   <section class="scr" id="scr-refl" aria-label="Réflexes" hidden></section>
@@ -256,11 +257,11 @@
 <dialog class="help" id="help" aria-labelledby="help-t">
   <div class="help-in">
     <div class="help-h"><h2 class="t" id="help-t">Comment ça marche</h2><button class="icon-btn" id="help-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="help-row"><b>Calcul ou Raisonnement</b><p>Le sélecteur en haut de l'accueil, des chapitres et des progrès choisit l'épreuve : le calcul, ou les énigmes du sous-test Raisonnement (logique, menteurs, calendrier, placements…). Chacune a sa séance du jour, ses chapitres et sa note.</p></div>
-    <div class="help-row"><b>Aujourd'hui</b><p>Ta séance du jour, 10 à 30 min : échauffement, révisions, une notion, un défi chrono. Un seul bouton à toucher chaque jour. L'appli choisit pour toi ce qui te fera gagner le plus de points.</p></div>
-    <div class="help-row"><b>Chapitres</b><p>Pour approfondir un chapitre, suis ses 3 étapes : <em>Comprendre</em> (la fiche), <em>Retenir</em> (réciter les formules de tête), <em>Valider</em> (5 questions chronométrées). Le bouton « Prochaine étape » te dit quoi faire. L'épreuve blanche (15 questions, 20 min) est en haut : marque « À revoir » une question à reprendre à la fin, comme sur ton brouillon le jour J.</p></div>
+    <div class="help-row"><b>Aujourd'hui</b><p>Ta séance du jour, 10 à 30 min, toutes sous-épreuves confondues : échauffement, révisions, une notion, un défi chrono. Dessous, tes sous-épreuves et leur note. Un seul bouton à toucher chaque jour. L'appli choisit pour toi ce qui te fera gagner le plus de points.</p></div>
+    <div class="help-row"><b>Épreuves</b><p>Les 6 sous-épreuves du TAGE MAGE, rangées en 3 aptitudes. Touche une sous-épreuve pour voir sa note, t'entraîner, passer son épreuve blanche et ouvrir ses chapitres.</p></div>
+    <div class="help-row"><b>Chapitres</b><p>Pour approfondir un chapitre, suis ses 3 étapes : <em>Comprendre</em> (la fiche), <em>Retenir</em> (réciter les formules de tête), <em>Valider</em> (5 questions chronométrées). Le bouton « Prochaine étape » te dit quoi faire. L'épreuve blanche est sur la page de chaque sous-épreuve : marque « À revoir » une question à reprendre à la fin, comme sur ton brouillon le jour J.</p></div>
     <div class="help-row"><b>Réflexes</b><p>Le par-cœur qui fait gagner des secondes : carrés, cubes, tables, alphabet, « carré ou cube ? », le sprint de 3 min et les astuces.</p></div>
-    <div class="help-row"><b>Progrès</b><p>Ta note estimée sur 60, en 6 marches comme le chapeau de TageUp, tes notions fragiles et tes erreurs. C'est aussi là que tu transfères ta progression entre téléphone et ordinateur.</p></div>
+    <div class="help-row"><b>Progrès</b><p>Chaque sous-épreuve comparée aux autres, avec son point fort et son point faible, puis le détail par notion et tes erreurs, filtrables par sous-épreuve. C'est aussi là que tu transfères ta progression entre téléphone et ordinateur.</p></div>
     <div class="help-row tip-row"><b>La bonne routine</b><p>Chaque jour : la séance du jour. Quand tu as 5 min : un chapitre ou un réflexe. Une fois par semaine : une épreuve blanche, avec un brouillon.</p></div>
   </div>
 </dialog>

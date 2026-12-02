@@ -41,47 +41,58 @@
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
-  // ---------- Épreuves : calcul (sous-test 2) et raisonnement (sous-test 3) ----------
-  // chaque épreuve a ses chapitres, sa séance du jour et sa note ; la série de jours est commune
-  if (!S.prefs.ep) S.prefs.ep = 'calc';
-  if (!S.sessions || typeof S.sessions !== 'object') S.sessions = {};
-  if (!S.doneEp || typeof S.doneEp !== 'object') S.doneEp = {};
-  if (S.streak.last === dayKey() && !S.doneEp.calc && !S.doneEp.rais) S.doneEp.calc = dayKey(); // séance faite avant l'arrivée du raisonnement
-  // Les sous-épreuves du TAGE MAGE. Pour en ajouter une (conditions minimales, logique, expression…) :
-  // ses chapitres et générateurs dans un fichier comme rais.js (chapitres marqués ep: 'id'), ses fiches, puis une entrée ici.
-  //  note : '60' = note estimée sur 60 (épreuve complète) ; 'pct' = maîtrise en % (partie d'un sous-test)
-  //  warm : échauffement au pavé numérique ; exam : épreuve blanche (n questions, min minutes, niveaux) ; defi : secondes par question au défi chrono
+  // ---------- Le TAGE MAGE : 3 aptitudes, 6 sous-épreuves, puis des chapitres et des notions ----------
+  // Navigation : Épreuves (la carte des 6) → une sous-épreuve (ses chapitres) → un chapitre (fiche, notions) → l'exercice.
+  // Aujourd'hui et Progrès regardent toutes les sous-épreuves à la fois ; il n'y a plus de « mode » caché.
+  // Ajouter une sous-épreuve : ses chapitres et générateurs (comme rais.js, chapitres marqués ep: 'id'), ses fiches, puis compléter son entrée ici.
+  //  note : '60' = note sur 60 ; 'pct' = maîtrise en % (une partie seulement du sous-test est couverte)
+  //  warm : échauffement au pavé numérique ; exam : épreuve blanche ; defi : secondes par question au défi chrono
+  //  weight : part de la sous-épreuve quand la séance du jour choisit entre plusieurs
+  const DIMS = [
+    { id: 'verbal', name: 'Aptitudes verbales', subs: ['comp', 'expr'] },
+    { id: 'calcul', name: 'Aptitudes calculatoires', subs: ['calc', 'cm'] },
+    { id: 'logic', name: 'Raisonnement logique', subs: ['rais', 'log'] },
+  ];
   const EPREUVES = {
-    calc: { name: 'Calcul', note: '60', warm: true, exam: { n: 15, min: 20, lv: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3], what: '15 questions · 20 min · comme le jour J' }, defi: DEFI_SEC, of: 'en calcul',
+    comp: { num: 1, name: 'Compréhension de textes', short: 'Compréhension', desc: 'Lire vite un texte et répondre à ses questions' },
+    calc: { num: 2, name: 'Calcul', short: 'Calcul', desc: 'Problèmes de calcul, sans calculatrice', note: '60', warm: true, weight: 1,
+      exam: { n: 15, min: 20, lv: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3], what: '15 questions · 20 min · comme le jour J' }, defi: DEFI_SEC,
       intro: 'Pour chaque chapitre : lis la fiche, récite les formules, puis valide-le.',
       order: ['pct', 'eq', 'moy', 'frac', 'vit', 'trav', 'conv', 'salut', 'geo', 'proba', 'int', 'pui'] },
-    rais: { name: 'Raisonnement', note: 'pct', warm: false, exam: { n: 5, min: 8, lv: [1, 2, 2, 3, 3], what: '5 énigmes · 8 min · le temps qu\'elles prennent le jour J' }, defi: 100, of: 'du raisonnement',
-      intro: 'Les énigmes du sous-test Raisonnement et argumentation : 3 à 5 questions sur 15, à faire en premier. Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.',
+    rais: { num: 3, name: 'Raisonnement et argumentation', short: 'Raisonnement', desc: 'Énigmes de logique, puis arguments de textes',
+      scope: 'Les énigmes : 3 à 5 questions sur 15, à faire en premier. L\'argumentation arrive bientôt.', note: 'pct', warm: false, weight: 0.6,
+      exam: { n: 5, min: 8, lv: [1, 2, 2, 3, 3], what: '5 énigmes · 8 min · le temps qu\'elles prennent le jour J' }, defi: 100,
+      intro: 'Pour chaque chapitre : la fiche, les réflexes à réciter, puis la validation.',
       order: ['lof', 'ment', 'coup', 'ordre', 'cal', 'fam', 'plac', 'opti', 'tab', 'mots'] },
+    cm: { num: 4, name: 'Conditions minimales', short: 'Conditions min.', desc: 'Savoir si les informations suffisent pour répondre' },
+    expr: { num: 5, name: 'Expression', short: 'Expression', desc: 'Grammaire, vocabulaire et sens des phrases' },
+    log: { num: 6, name: 'Logique', short: 'Logique', desc: 'Suites de nombres, de lettres et de figures' },
   };
-  const EP = () => (EPREUVES[S.prefs.ep] ? S.prefs.ep : 'calc');
-  const CFG = () => EPREUVES[EP()];
-  const RAIS = () => CFG().note === 'pct'; // épreuve notée en % de maîtrise (partie d'un sous-test)
+  const isOpen = id => !!(EPREUVES[id] && EPREUVES[id].exam) && G.CHAPTERS.some(c => c.ep === id && c.ready);
+  const OPEN = Object.keys(EPREUVES).filter(isOpen); // sous-épreuves déjà dans l'appli
+  const dimOf = id => DIMS.find(d => d.subs.includes(id));
+  // sous-épreuve ouverte en dernier (sa page, un de ses chapitres, son épreuve blanche)
+  const EP = () => (OPEN.includes(S.prefs.ep) ? S.prefs.ep : OPEN[0]);
+  const CFG = (ep = EP()) => EPREUVES[ep];
+  const RAIS = (ep = EP()) => CFG(ep).note === 'pct';
   const inEp = c => c.ep === EP();
   const typeEp = t => { const c = G.TYPES[t] && G.CHAPTERS.find(x => x.id === G.TYPES[t].chap); return c ? c.ep : null; };
-  if (S.session && (S.session.ep || 'calc') !== EP()) { S.sessions[S.session.ep || 'calc'] = S.session; S.session = S.sessions[EP()] || null; }
+  // une épreuve blanche en cours par sous-épreuve
   if (!S.examBy || typeof S.examBy !== 'object') S.examBy = {};
   if (S.exam && (S.exam.ep || 'calc') !== EP()) { S.examBy[S.exam.ep || 'calc'] = S.exam; S.exam = S.examBy[EP()] || null; }
   function setEp(e) {
-    if (e === EP()) return;
-    S.sessions[EP()] = S.session; S.examBy[EP()] = S.exam;
-    S.prefs.ep = e; S.session = S.sessions[e] || null; S.exam = S.examBy[e] || null; save();
+    if (e === EP() || !OPEN.includes(e)) return;
+    S.examBy[EP()] = S.exam; S.prefs.ep = e; S.exam = S.examBy[e] || null; save();
   }
-  const EPS = Object.entries(EPREUVES).filter(([id]) => G.CHAPTERS.some(c => c.ep === id && c.ready)).map(([id, e]) => [id, e.name]);
-  const epSeg = () => `<div class="ep-seg" role="group" aria-label="Épreuve">${EPS.map(([id, l]) => `<button data-ep="${id}" aria-pressed="${EP() === id}">${l}</button>`).join('')}</div>`;
-  const bindEp = (el, again) => {
-    el.querySelectorAll('[data-ep]').forEach(b => { b.onclick = () => { setEp(b.dataset.ep); again(); window.scrollTo(0, 0); }; });
-    const on = el.querySelector('.ep-seg [aria-pressed="true"]'), seg = on && on.parentElement; // avec 6 épreuves, la barre défile : on garde l'épreuve choisie visible
-    if (seg && seg.scrollWidth > seg.clientWidth) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
-  };
-  const doneToday = () => S.doneEp[EP()] === dayKey();
-  // raisonnement : la « note » se lit en pourcentage de maîtrise
-  const estTxt = v => (RAIS() ? `${Math.round(v / 60 * 100)} %` : `${v}`);
+  // la séance du jour est désormais commune : on reprend celle commencée aujourd'hui, quelle que soit l'ancienne épreuve
+  if (S.sessions && typeof S.sessions === 'object') {
+    const live = x => x && x.date === dayKey() && !x.done;
+    if (!live(S.session)) { const found = Object.values(S.sessions).find(live); if (found) S.session = found; }
+    delete S.sessions;
+  }
+  const doneToday = () => S.streak.last === dayKey();
+  // la note : sur 60 pour une sous-épreuve complète, en % de maîtrise sinon
+  const estTxt = (v, ep = EP()) => (RAIS(ep) ? `${Math.round(v / 60 * 100)} %` : `${v}/60`);
   const defiSec = () => CFG().defi;
 
   // ---------- Les marches : une progression en 6 marches, comme le chapeau du logo ----------
@@ -99,12 +110,13 @@
   const chapMastery = c => { const h = S.chaps[c]; return h && h.length >= 5 ? avg(h.slice(-15).map(pts)) : null; };
   const chapCount = c => (S.chaps[c] || []).length;
   // au TAGE MAGE on répond toujours : ce qu'on ne sait pas faire rapporte encore 1 chance sur 5
-  function estimate() {
+  function estimate(ep = EP()) {
     let s = 0;
-    const cs = G.CHAPTERS.filter(inEp), tw = cs.reduce((x, c) => x + c.w, 0) || 1;
+    const cs = G.CHAPTERS.filter(c => c.ep === ep), tw = cs.reduce((x, c) => x + c.w, 0) || 1;
     for (const c of cs) { const m = chapMastery(c.id); s += c.w * (m === null ? 0.2 : m + (1 - m) * 0.2); }
-    return Math.round(60 * s / (RAIS() ? tw : 1));
+    return Math.round(60 * s / (RAIS(ep) ? tw : 1));
   }
+  const estAll = () => Object.fromEntries(OPEN.map(e => [e, estimate(e)]));
   const evaluated = () => G.CHAPTERS.filter(c => inEp(c) && chapMastery(c.id) !== null).length;
 
   function recordQ(q, ok, ms, cause) {
@@ -138,7 +150,7 @@
     return mastered;
   }
   const NOTION_STATUS = b => (b === undefined ? ['new', 'Nouvelle'] : b <= 1 ? ['weak', 'À revoir'] : b <= 3 ? ['mid', 'En cours'] : b === 4 ? ['good', 'Maîtrisée'] : ['top', 'Acquise']);
-  const dueNotions = (o = 0) => Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && typeEp(t) === EP() && s.due <= dayKey(o))
+  const dueNotions = (o = 0, all = false) => Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && OPEN.includes(typeEp(t)) && (all || typeEp(t) === EP()) && s.due <= dayKey(o))
     .sort(([, a], [, b]) => a.box - b.box || (a.due < b.due ? -1 : 1)).map(([t]) => t);
   // difficulté proposée : on commence facile, on monte avec la maîtrise
   const diffFor = type => { const b = (S.sr[type] || { box: 0 }).box; return b <= 1 ? 1 : b <= 3 ? 2 : 3; };
@@ -164,6 +176,8 @@
 
   // ---------- Choix des questions ----------
   const ready = () => G.CHAPTERS.filter(c => c.ready && inEp(c));
+  const readyAll = () => G.CHAPTERS.filter(c => c.ready && OPEN.includes(c.ep));
+  const epW = c => EPREUVES[c.ep].weight || 1;
   // code couleur : une couleur par famille de chapitres (couleurs dans app.css, [data-fam])
   const FAMS = { arg: ['Pourcentages et argent', ['pct', 'int']], nb: ['Nombres', ['frac', 'pui', 'ent']], pb: ['Problèmes', ['eq', 'moy', 'salut']],
     tps: ['Temps et vitesses', ['vit', 'trav', 'conv']], geo: ['Géométrie', ['geo']], alea: ['Probabilités', ['proba']],
@@ -189,28 +203,28 @@
   }
   const genFor = t => G.gen(t, diffFor(t));
   function series(chap, n) { const out = []; let prev = null; for (let i = 0; i < n; i++) { const t = pickType(chap, prev); prev = t; out.push(genFor(t)); } return out; }
-  function mixed(n) {
+  function mixed(n, cs = ready()) {
     const out = []; let prev = null;
     for (let i = 0; i < n; i++) {
-      const pool = ready().filter(c => c.id !== prev);
-      const c = wpick(pool, pool.map(c => c.w * (1.15 - (chapMastery(c.id) ?? 0.3))));
+      const pool = cs.length > 1 ? cs.filter(c => c.id !== prev) : cs;
+      const c = wpick(pool, pool.map(c => c.w * epW(c) * (1.15 - (chapMastery(c.id) ?? 0.3))));
       prev = c.id; const t = pickType(c.id, null, true); out.push(G.gen(t, Math.max(2, diffFor(t))));
     }
     return out;
   }
 
   // ---------- Tes 3 priorités du moment ----------
-  function priorities() {
+  function priorities(cs = readyAll()) {
     const cands = [];
-    for (const c of ready()) for (const t of G.typesOf(c.id)) {
+    for (const c of cs) for (const t of G.typesOf(c.id)) {
       const s = S.sr[t], h = S.stats[t] || [];
-      if (!s || !h.length) { cands.push({ t, c, score: c.w * 0.45 + (G.TYPES[t].lvl === 1 ? 0.01 : 0), why: 'Jamais travaillée' }); continue; }
+      if (!s || !h.length) { cands.push({ t, c, score: c.w * epW(c) * 0.45 + (G.TYPES[t].lvl === 1 ? 0.01 : 0), why: 'Jamais travaillée' }); continue; }
       const m = typeMastery(t) ?? 0, err = recentErrors(t), due = s.due <= dayKey();
       if (s.box >= 4 && !due && !err) continue;
       const late = due ? Math.round((new Date() - new Date(s.due)) / 864e5) : 0;
       const why = err ? (h.length === 1 ? 'Ratée la dernière fois' : `${plural(err, 'erreur')} sur tes ${Math.min(3, h.length)} dernières réponses`) : due ? (late > 0 ? `À réviser depuis ${plural(late, 'jour')}` : 'À réviser aujourd\'hui')
         : avg(h.slice(-3).map(r => r[1])) > target(t) ? `Trop lente : ${Math.round(avg(h.slice(-3).map(r => r[1])))} s en moyenne, objectif ${target(t)} s` : `Maîtrise ${Math.round(m * 100)} %`;
-      cands.push({ t, c, score: c.w * ((1 - m) + 0.35 * err + (due ? 0.3 : 0)), why });
+      cands.push({ t, c, score: c.w * epW(c) * ((1 - m) + 0.35 * err + (due ? 0.3 : 0)), why });
     }
     cands.sort((a, b) => b.score - a.score);
     const out = [], used = new Set();
@@ -219,14 +233,16 @@
     return out;
   }
   // un chapitre jamais vu passe en priorité, dans cet ordre
+  // un chapitre jamais vu passe en priorité : on alterne entre les sous-épreuves (1er calcul, 1er raisonnement, 2e calcul…)
   function chooseNotion() {
-    const ids = ready().map(c => c.id);
-    const unseen = CFG().order.filter(id => ids.includes(id) && chapCount(id) === 0);
+    const all = readyAll(), ids = all.map(c => c.id), orders = OPEN.map(e => EPREUVES[e].order), order = [];
+    for (let i = 0; i < Math.max(...orders.map(o => o.length)); i++) orders.forEach(o => { if (o[i]) order.push(o[i]); });
+    const unseen = order.filter(id => ids.includes(id) && chapCount(id) === 0);
     if (unseen.length) return unseen[0];
     let best = null, bs = -1;
-    for (const c of ready()) {
+    for (const c of all) {
       if (c.id === S.lastNotion && ids.length > 1) continue;
-      const s = c.w * (1.1 - (chapMastery(c.id) ?? 0.3)); if (s > bs) { bs = s; best = c.id; }
+      const s = c.w * epW(c) * (1.1 - (chapMastery(c.id) ?? 0.3)); if (s > bs) { bs = s; best = c.id; }
     }
     return best;
   }
@@ -245,45 +261,50 @@
   const LENS = { 10: { warm: 8, rev: 4, notion: 5, defi: 2 }, 20: { warm: 12, rev: 8, notion: 8, defi: 4 }, 30: { warm: 16, rev: 10, notion: 12, defi: 6 } };
   const lens = () => LENS[S.prefs.len] || LENS[20];
   function planBlocks() {
-    const l = lens(), due = dueNotions().length, ch = chooseNotion();
-    return [...(!CFG().warm ? [] : [{ id: 'warm', title: 'Échauffement', n: l.warm }]), ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
+    const l = lens(), due = dueNotions(0, true).length, ch = chooseNotion();
+    return [...(OPEN.some(e => EPREUVES[e].warm) ? [{ id: 'warm', title: 'Échauffement', n: l.warm }] : []), ...(due ? [{ id: 'rev', title: 'Révisions', n: Math.min(due, l.rev) }] : []),
       { id: 'notion', title: chapOf(ch).name, chap: ch, n: l.notion }, { id: 'defi', title: 'Défi chrono', n: l.defi }];
   }
   function newDaily(kind) {
     const blocks = planBlocks().map(p => {
       if (p.id === 'warm') return { ...p, items: warmItems(p.n) };
-      if (p.id === 'rev') return { ...p, timed: chronoOn(), items: dueNotions().slice(0, p.n).map(genFor) };
+      if (p.id === 'rev') return { ...p, timed: chronoOn(), items: dueNotions(0, true).slice(0, p.n).map(genFor) };
       if (p.id === 'notion') return { ...p, intro: true, timed: chronoOn(), items: series(p.chap, p.n) };
-      return { ...p, timed: defiSec(), items: mixed(p.n) };
+      return { ...p, timed: 'defi', items: mixed(p.n, readyAll()) };
     });
     blocks.forEach(b => { b.i = 0; b.res = []; });
-    return { date: dayKey(), kind, ep: EP(), blocks, b: 0, startEst: estimate(), done: false, mastered: [] };
+    return { date: dayKey(), kind, blocks, b: 0, startEst: estAll(), done: false, mastered: [] };
   }
   // chrono par question (réglage) : le temps visé de la notion, 45, 70 ou 90 s selon sa difficulté
   const chronoOn = () => (S.prefs.chrono ? true : undefined);
-  const limitOf = (blk, q) => (blk.timed === true ? target(q.type) : blk.timed);
-  const newPractice = ch => ({ date: dayKey(), kind: 'prac', ep: EP(), b: 0, startEst: estimate(), done: false, mastered: [],
+  // défi chrono : le temps de la sous-épreuve de chaque question (80 s en calcul, 100 s pour une énigme)
+  const limitOf = (blk, q) => (blk.timed === true ? target(q.type) : blk.timed === 'defi' ? EPREUVES[typeEp(q.type)].defi : blk.timed);
+  const newPractice = ch => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estAll(), done: false, mastered: [],
     blocks: [{ id: 'prac', title: chapOf(ch).name, chap: ch, timed: chronoOn(), items: series(ch, 10), i: 0, res: [] }] });
   // validation d'un chapitre : 5 questions de plus en plus dures, chacune dans son temps ; 4 justes dans les temps pour valider
   function newValid(ch) {
     const items = []; let prev = null;
     for (const d of [1, 2, 2, 3, 3]) { const t = pickType(ch, prev, true); prev = t; items.push(G.gen(t, d)); }
-    return { date: dayKey(), kind: 'prac', ep: EP(), valid: ch, b: 0, startEst: estimate(), done: false, mastered: [],
+    return { date: dayKey(), kind: 'prac', valid: ch, b: 0, startEst: estAll(), done: false, mastered: [],
       blocks: [{ id: 'valid', title: `Validation · ${chapOf(ch).name}`, chap: ch, timed: true, items, i: 0, res: [] }] };
   }
   // entraînement ciblé sur une notion (depuis les priorités) : 6 questions de difficulté croissante
-  const newFocus = t => ({ date: dayKey(), kind: 'prac', ep: EP(), b: 0, startEst: estimate(), done: false, mastered: [],
+  const newFocus = t => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estAll(), done: false, mastered: [],
     blocks: [{ id: 'prac', title: G.TYPES[t].label, chap: G.TYPES[t].chap, timed: chronoOn(), items: [1, 1, 2, 2, 3, 3].map(d => G.gen(t, Math.max(d, diffFor(t) - 1))), i: 0, res: [] }] });
+
+  // entraînement d'une sous-épreuve, ou de toutes à la fois : 10 questions tirées selon tes lacunes
+  const newMix = (cs, title) => ({ date: dayKey(), kind: 'prac', b: 0, startEst: estAll(), done: false, mastered: [],
+    blocks: [{ id: 'prac', title, timed: chronoOn(), items: mixed(10, cs), i: 0, res: [] }] });
 
   const blockName = b => (b.id === 'notion' ? 'Notion du jour' : b.title);
   const nOf = b => (b.items ? b.items.length : b.n);
   const blockDesc = b => ({ warm: `${nOf(b)} calculs au pavé numérique`, rev: `${plural(nOf(b), 'notion')} à revoir aujourd'hui`,
-    notion: `${b.title} : fiche, puis ${nOf(b)} questions`, defi: `${nOf(b)} questions mélangées, ${defiSec()} s chacune`, prac: `${nOf(b)} questions` })[b.id];
-  const blockTime = b => `${Math.max(1, Math.round(({ warm: 15, rev: 70, notion: 75, defi: defiSec() }[b.id] || 60) * nOf(b) / 60 + (b.id === 'notion' ? 1 : 0)))} min`;
+    notion: `${b.title} : fiche, puis ${nOf(b)} questions`, defi: `${nOf(b)} questions mélangées, toutes sous-épreuves, chronométrées`, prac: `${nOf(b)} questions` })[b.id];
+  const blockTime = b => `${Math.max(1, Math.round(({ warm: 15, rev: 70, notion: 75, defi: 85 }[b.id] || 60) * nOf(b) / 60 + (b.id === 'notion' ? 1 : 0)))} min`;
 
   // ---------- Navigation ----------
   window.AM = { view: 'home' };
-  const SCREENS = ['home', 'chap', 'chapter', 'refl', 'tips', 'mental', 'prog', 'fiche', 'run'];
+  const SCREENS = ['home', 'chap', 'sub', 'chapter', 'refl', 'tips', 'mental', 'prog', 'fiche', 'run'];
   let runRef = null;
   const cur = () => S[runRef];
   function go(v, navAs) {
@@ -295,9 +316,9 @@
     const focus = v === 'run' || v === 'mental'; // pas de barre d'onglets pendant les exercices
     $('hdr').hidden = focus;
     document.body.classList.toggle('focus', focus);
-    const tab = navAs || ({ mental: 'refl', tips: 'refl', fiche: 'chap', chapter: 'chap' }[v] || v);
+    const tab = navAs || ({ mental: 'refl', tips: 'refl', fiche: 'chap', chapter: 'chap', sub: 'chap' }[v] || v);
     document.querySelectorAll('.tabbar [data-go]').forEach(b => { if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    if (v === 'home') renderHome(); else if (v === 'chap') renderChap(); else if (v === 'chapter') renderChapter(); else if (v === 'refl') renderRefl(); else if (v === 'tips') renderTipsScreen(); else if (v === 'prog') renderProg(); else if (v === 'run') renderRun();
+    if (v === 'home') renderHome(); else if (v === 'chap') renderChap(); else if (v === 'sub') renderSub(); else if (v === 'chapter') renderChapter(); else if (v === 'refl') renderRefl(); else if (v === 'tips') renderTipsScreen(); else if (v === 'prog') renderProg(); else if (v === 'run') renderRun();
     window.scrollTo(0, 0);
   }
   document.querySelector('.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
@@ -313,9 +334,15 @@
   function gauge(est) {
     return `${marches(est, 3, true)}<div class="marches-l"><span>${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span><span>Objectif : 36 à 41, la 4e marche</span></div>`;
   }
+  // une ligne par sous-épreuve : sa note (ou sa maîtrise) et ses marches ; on y entre d'un geste
+  function subRow(e) {
+    const v = estimate(e), E = EPREUVES[e], pct = RAIS(e);
+    const what = pct ? `maîtrise ${estTxt(v, e)}` : `${v}/60 · ${v >= 36 ? 'objectif atteint' : `encore ${36 - v} points pour 36`}`;
+    return `<button class="row-link eprow" data-sub="${e}"><span class="rl-k">${dimOf(e).name} · sous-test ${E.num}</span><span class="rl-t">${E.name}</span><span class="rl-s">${what}</span>${marches(v, pct ? null : 3)}${ICON.chev}</button>`;
+  }
   function renderHome() {
     if (S.session && S.session.date !== dayKey()) { S.session = null; save(); }
-    const d = daysUntil(), est = estimate(), k = streakNow(), doneToday_ = doneToday(), s = S.session, running = s && !s.done;
+    const d = daysUntil(), k = streakNow(), doneToday_ = doneToday(), s = S.session, running = s && !s.done;
     const when = d > 1 ? `TAGE MAGE dans ${d} jours` : d === 1 ? 'TAGE MAGE demain' : d === 0 ? 'TAGE MAGE aujourd\'hui' : 'Prochain passage en mars';
     const hr = new Date().getHours(), hello = hr >= 18 || hr < 5 ? 'Bonsoir' : 'Bonjour';
     const plan = running ? s.blocks : planBlocks();
@@ -342,21 +369,18 @@
       <div class="today-h">${MARK}<div><p class="hello">${hello}</p><p class="sub">${when}</p></div>
         <button class="icon-btn help-btn" id="h-help" aria-label="Comment utiliser l'appli">?</button>
         <span class="chip-streak${k ? ' on' : ''}" title="Jours d'affilée" aria-label="${plural(k, 'jour')} d'affilée">${ICON.flame}${k}</span></div>
-      ${epSeg()}
       <section class="box sess">${card}</section>
-      ${p ? `<button class="row-link"${fam(p.c.id)} data-focus="${p.t}"><span class="rl-k">Ta priorité · <span class="famt">${famName(p.c.id)}</span></span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
-      ${RAIS() ? `<button class="row-link" id="h-note"><span class="rl-k">Maîtrise ${CFG().of}</span><span class="rl-t">${estTxt(est)}<span class="rl-s"> · ${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span></span>
-        ${marches(est)}${ICON.chev}</button>`
-      : `<button class="row-link" id="h-note"><span class="rl-k">Note estimée en calcul</span><span class="rl-t">${est}<small>/60</small><span class="rl-s"> · ${est >= 36 ? 'objectif atteint' : `encore ${36 - est} points pour 36`}</span></span>
-        ${marches(est, 3)}${ICON.chev}</button>`}`;
+      ${p ? `<button class="row-link"${fam(p.c.id)} data-focus="${p.t}"><span class="rl-k">Ta priorité · <span class="famt">${EPREUVES[p.c.ep].short}</span></span><span class="rl-t">${G.TYPES[p.t].label}</span><span class="rl-s">${p.c.name} · ${p.why}</span>${ICON.chev}</button>` : ''}
+      <div class="eplist"><p class="eyebrow">Tes sous-épreuves</p>${OPEN.map(subRow).join('')}
+        <button class="linkish" id="h-all">Voir les 6 sous-épreuves du TAGE MAGE</button></div>`;
     $('h-go').onclick = startDaily;
-    bindEp($('scr-home'), renderHome);
+    $('h-all').onclick = () => go('chap');
+    $('scr-home').querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => openSub(b.dataset.sub); });
     $('h-help').onclick = () => $('help').showModal();
-    $('h-note').onclick = () => go('prog');
     $('scr-home').querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
     $('scr-home').querySelectorAll('[data-len]').forEach(b => { b.onclick = () => { S.prefs.len = +b.dataset.len; save(); renderHome(); }; });
   }
-  function startFocus(t) { S.prac = { ...newFocus(t), from: AM.view === 'prog' ? 'prog' : AM.view === 'chapter' ? 'chapter' : 'home' }; save(); runRef = 'prac'; go('run'); }
+  function startFocus(t) { setEp(typeEp(t)); S.prac = { ...newFocus(t), from: AM.view === 'prog' ? 'prog' : AM.view === 'chapter' ? 'chapter' : 'home' }; save(); runRef = 'prac'; go('run'); }
   function startDaily() {
     const s = S.session;
     if (!(s && s.date === dayKey() && !s.done)) { S.session = newDaily(doneToday() ? 'bonus' : 'daily'); save(); }
@@ -369,7 +393,7 @@
   function quit() {
     stopClock();
     if (runRef === 'sprint') S.sprint = null; // un sprint interrompu ne compte pas
-    go(runRef === 'prac' ? (S.prac && S.prac.from) || 'chap' : runRef === 'session' ? 'home' : runRef === 'exam' ? 'chap' : runRef === 'sprint' ? 'refl' : 'home');
+    go(runRef === 'prac' ? (S.prac && S.prac.from) || 'chap' : runRef === 'session' ? 'home' : runRef === 'exam' ? 'sub' : runRef === 'sprint' ? 'refl' : 'home');
   }
 
   function topBar(s, sub) {
@@ -420,7 +444,7 @@
   function renderQcm(s, blk, q, el) {
     const a = blk.answered;
     const head = topBar(s, subOf(blk)) + (blk.timed && !a ? '<div class="pbar timer" id="r-timer"><div style="width:100%"></div></div>' : pbar(blk));
-    const qbox = `<div class="box qbox"${fam(q.chap)}>${blk.chap === q.chap ? '' : `<span class="qchip">${chapOf(q.chap).name}</span>`}${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<div class="qtext">${q.text}</div></div>`;
+    const qbox = `<div class="box qbox"${fam(q.chap)}><span class="qchip">${EPREUVES[chapOf(q.chap).ep].short}${blk.chap === q.chap ? '' : ` · ${chapOf(q.chap).name}`}${a ? ` · ${G.TYPES[q.type].label}` : ''}</span>${q.retry ? '<span class="retry-chip">Question de vérification</span>' : ''}<div class="qtext">${q.text}</div></div>`;
     if (a) {
       el.innerHTML = `<div class="runq">${head}${qbox}${answerPills(q, a)}${sheet(q, a)}</div>`;
       foldExtras(el);
@@ -563,21 +587,27 @@
     st.last = dayKey(); st.best = Math.max(st.best || 0, st.count);
   }
   function finish(s) {
-    s.done = true; s.endEst = estimate();
+    s.done = true; s.endEst = estAll();
     if (s.valid) {
       const res = s.blocks[0].res, good = res.filter(r => r.ok && r.inTime).length;
       s.validOk = good; s.passed = good >= 4;
       if (s.passed) S.valid[s.valid] = { d: dayKey(), ok: good };
     }
-    if (s.kind === 'daily') { completeDay(); S.doneEp[s.ep || 'calc'] = dayKey(); const n = s.blocks.find(b => b.id === 'notion'); if (n) S.lastNotion = n.chap; }
-    if ((s.ep || 'calc') === 'calc') S.history[dayKey()] = s.endEst;
+    if (s.kind === 'daily') { completeDay(); const n = s.blocks.find(b => b.id === 'notion'); if (n) S.lastNotion = n.chap; }
+    if (OPEN.includes('calc')) S.history[dayKey()] = s.endEst.calc;
     save(); renderRun(); window.scrollTo(0, 0);
   }
   function renderBilan(s, el) {
     const all = s.blocks.flatMap(b => b.res), ok = all.filter(r => r.ok).length;
     const qcm = s.blocks.filter(b => b.id !== 'warm').flatMap(b => b.res);
     const avgT = qcm.length ? Math.round(avg(qcm.map(r => r.ms)) / 1000) : null;
-    const delta = s.endEst - s.startEst, k = streakNow(), due = dueNotions(1).length, prac = s.kind === 'prac';
+    const k = streakNow(), due = dueNotions(1, true).length, prac = s.kind === 'prac';
+    // anciennes séances : une seule note, pour une seule épreuve
+    const asMap = (v, ep) => (v && typeof v === 'object' ? v : { [ep || 'calc']: v });
+    const st0 = asMap(s.startEst, s.ep), st1 = asMap(s.endEst, s.ep);
+    const touched = OPEN.filter(e => (e === 'calc' && s.blocks.some(b => b.id === 'warm')) || s.blocks.some(b => b.id !== 'warm' && b.items.some(q => typeEp(q.type) === e)));
+    const noteStat = e => { const v = st1[e], d0 = v - (st0[e] ?? v), dd = RAIS(e) ? Math.round(Math.abs(d0) / 60 * 100) : Math.abs(d0);
+      return `<div class="stat"><small>${EPREUVES[e].short}</small><b>${estTxt(v, e)}${d0 && dd ? `<span class="delta ${d0 > 0 ? 'up' : 'down'}">${d0 > 0 ? '+' : '−'}${dd}</span>` : ''}</b></div>`; };
     const mast = [...new Set(s.mastered || [])];
     const rows = s.blocks.map(b => `<tr><td>${blockName(b)}${b.id === 'notion' ? ` · ${b.title}` : ''}</td><td class="num">${b.res.filter(r => r.ok).length}/${b.res.length}</td></tr>`).join('');
     el.innerHTML = `
@@ -588,7 +618,7 @@
         ${s.kind === 'daily' ? `<p class="sub">${ICON.flame} ${plural(k, 'jour')} d'affilée${k >= (S.streak.best || 0) && k > 1 ? ' · record' : ''}</p>` : ''}</div>
       <div class="stat-row">
         <div class="stat"><small>Justes</small><b>${ok}/${all.length}</b></div>
-        <div class="stat"><small>${RAIS() ? 'Maîtrise' : 'Note estimée'}</small><b>${estTxt(s.endEst)}${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : '−'}${RAIS() ? Math.max(1, Math.round(Math.abs(delta) / 60 * 100)) : Math.abs(delta)}</span>` : ''}</b></div>
+        ${touched.map(noteStat).join('')}
         ${avgT !== null ? `<div class="stat"><small>Temps moyen</small><b>${avgT} s</b></div>` : ''}
         ${s.blocks.some(b => b.timed && b.id !== 'defi') ? `<div class="stat"><small>Dans les temps</small><b>${qcm.filter(r => r.ok && r.inTime).length}/${qcm.length}</b></div>` : ''}
       </div>
@@ -681,7 +711,7 @@
     e.ok = ok;
     S.exams.push({ d: dayKey(), ep: e.ep || 'calc', n: e.items.length, score: 4 * ok, ok, blank: e.ans.filter(x => x === null).length, used: e.used });
     if (S.exams.length > 120) S.exams.shift();
-    if ((e.ep || 'calc') === 'calc') S.history[dayKey()] = estimate();
+    if ((e.ep || 'calc') === 'calc') S.history[dayKey()] = estimate('calc');
     save(); renderRun(); window.scrollTo(0, 0);
   }
   function renderExamResult(e, el) {
@@ -852,7 +882,7 @@
     const ex = S.exam && !S.exam.done ? S.exam : null, exLeft = ex ? examLeft(ex) : 0, X = CFG().exam, mine = epExams(), full = X.n === 15;
     const bestExam = mine.length ? (full ? `${Math.max(...mine.map(x => x.score))}/60` : `${Math.max(...mine.map(x => x.ok))}/${X.n}`) : null;
     return `<div class="modes">
-      <button class="mode primary" id="m-exam"><b>${ex ? (exLeft > 0 ? 'Reprendre l\'épreuve blanche' : 'Épreuve terminée : voir le résultat') : 'Épreuve blanche'}</b><span>${ex && exLeft > 0 ? `${mmss(exLeft)} restantes` : `${X.what}${bestExam !== null ? ` · record ${bestExam}` : ''}`}</span></button>
+      <button class="mode exam" id="m-exam"><b>${ex ? (exLeft > 0 ? 'Reprendre l\'épreuve blanche' : 'Épreuve terminée : voir le résultat') : 'Épreuve blanche'}</b><span>${ex && exLeft > 0 ? `${mmss(exLeft)} restantes` : `${X.what}${bestExam !== null ? ` · record ${bestExam}` : ''}`}</span></button>
 </div>`;
   }
   const FREQ = ['', 'Rare', 'Peu fréquent', 'Assez fréquent', 'Fréquent', 'Très fréquent'];
@@ -863,8 +893,27 @@
   };
   // étapes d'un chapitre : lu, récité (si la fiche le permet), validé
   const stepsOf = c => [['Fiche', !!S.read[c.id]], ...(F.FICHE2[c.id] ? [['Récité', recallOk(c.id)]] : []), ['Validé', !!S.valid[c.id]]];
+  // ---------- Épreuves : les 6 sous-épreuves du TAGE MAGE, rangées par aptitude ----------
   function renderChap() {
-    const el = $('scr-chap'), later = G.CHAPTERS.filter(c => !c.ready && inEp(c));
+    const el = $('scr-chap');
+    const card = e => {
+      const E = EPREUVES[e];
+      if (!isOpen(e)) return `<div class="subcard soon"><span class="sc-n">Sous-test ${E.num}</span><b>${E.name}</b><span class="sc-d">${E.desc}</span><span class="sc-soon">Bientôt</span></div>`;
+      const v = estimate(e), cs = G.CHAPTERS.filter(c => c.ep === e && c.ready), val = cs.filter(c => S.valid[c.id]).length;
+      return `<button class="subcard" data-sub="${e}"><span class="sc-n">Sous-test ${E.num}</span><b>${E.name}</b><span class="sc-d">${E.desc}</span>
+        ${marches(v, RAIS(e) ? null : 3)}<span class="sc-s">${RAIS(e) ? `Maîtrise ${estTxt(v, e)}` : `${v}/60`} · ${cs.length} chapitres${val ? ` · ${val} validé${val > 1 ? 's' : ''}` : ''}</span></button>`;
+    };
+    el.innerHTML = `<div><h2 class="t">Épreuves</h2><p class="sub">Le TAGE MAGE compte 6 sous-épreuves, en 3 aptitudes. Choisis-en une pour voir ses chapitres.</p></div>`
+      + DIMS.map(d => `<section class="dim" aria-label="${d.name}"><p class="eyebrow">${d.name}</p><div class="subgrid">${d.subs.map(card).join('')}</div></section>`).join('')
+      + (OPEN.length > 1 ? `<button class="row-link" id="m-mix"><span class="rl-k">Entraînement mixte</span><span class="rl-t">Toutes les sous-épreuves</span><span class="rl-s">10 questions mélangées, tirées selon tes lacunes</span>${ICON.chev}</button>` : '')
+      + '<p class="sub small center">Bientôt : le TAGE MAGE blanc complet, les 6 sous-épreuves en conditions réelles.</p>';
+    el.querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => openSub(b.dataset.sub); });
+    if ($('m-mix')) $('m-mix').onclick = () => { S.prac = { ...newMix(readyAll(), 'Mélange · toutes épreuves'), from: 'chap' }; save(); runRef = 'prac'; go('run'); };
+  }
+  function openSub(e) { setEp(e); go('sub'); }
+  // page d'une sous-épreuve : sa note, s'entraîner, son épreuve blanche, puis ses chapitres
+  function renderSub() {
+    const e = EP(), E = CFG(), el = $('scr-sub'), v = estimate(e), later = G.CHAPTERS.filter(c => !c.ready && inEp(c));
     const started = c => !!S.read[c.id] || chapCount(c.id) > 0;
     const groups = [
       ['À continuer', ready().filter(c => started(c) && !S.valid[c.id])],
@@ -877,16 +926,23 @@
         <span class="rl-s">${FREQ[c.freq]} au TAGE MAGE${st.m === null ? '' : ` · maîtrise ${Math.round(st.m * 100)} %`}</span>
         <span class="pips">${stepsOf(c).map(([l, on]) => `<i class="${on ? 'on' : ''}">${on ? ICON.check : ''}${l}</i>`).join('')}</span>${ICON.chev}</button>`;
     };
-    el.innerHTML = `<div><h2 class="t">Chapitres</h2><p class="sub">${CFG().intro}</p></div>${epSeg()}${CFG().exam ? modesHtml() : ''}`
+    el.innerHTML = `<button class="ghost-btn back-btn" id="s-back">${ICON.back}Épreuves</button>
+      <div class="box subhead"><p class="rl-k">${dimOf(e).name} · sous-test ${E.num}</p><h2 class="t">${E.name}</h2>${E.scope ? `<p class="sub small">${E.scope}</p>` : ''}
+        <div class="est"><span class="v">${RAIS(e) ? estTxt(v, e) : v}</span>${RAIS(e) ? '' : '<span class="u">/60</span>'}<span class="l">${RAIS(e) ? 'maîtrise estimée' : 'note estimée'}</span></div>
+        ${marches(v, RAIS(e) ? null : 3)}<div class="marches-l"><span>${stepsDone(v)} marche${stepsDone(v) > 1 ? 's' : ''} sur 6</span>${RAIS(e) ? '' : '<span>Objectif : 36, la 4e marche</span>'}</div>
+        <button class="go" id="s-prac">S'entraîner · 10 questions mélangées</button></div>
+      ${modesHtml()}
+      <div><p class="eyebrow tip-group">Chapitres</p><p class="sub small">${E.intro}</p></div>`
       + groups.map(([t, l]) => `<p class="eyebrow tip-group">${t} · ${l.length}</p><div class="chlist">${l.map(row).join('')}</div>`).join('')
       + (later.length ? `<p class="sub small later">Pour le passage de mars : ${later.map(c => c.name).join(', ')}</p>` : '');
+    $('s-back').onclick = () => go('chap');
+    $('s-prac').onclick = () => { S.prac = { ...newMix(ready(), `${E.short} · mélange`), from: 'sub' }; save(); runRef = 'prac'; go('run'); };
     if ($('m-exam')) $('m-exam').onclick = startExam;
-    bindEp(el, renderChap);
     el.querySelectorAll('[data-chap]').forEach(b => { b.onclick = () => openChapter(b.dataset.chap); });
   }
   // page d'un chapitre : fiche, entraînement, notions une par une, astuces
   let curChap = null;
-  function openChapter(id) { curChap = id; go('chapter', 'chap'); }
+  function openChapter(id) { curChap = id; setEp(chapOf(id).ep); go('chapter', 'chap'); }
   // ---------- Parcours d'un chapitre : comprendre (fiche), retenir (réciter), valider (mini-test chronométré) ----------
   const recallOk = id => { const cs = F.recallCards(id), r = S.recall[id] || {}; return cs.length > 0 && cs.every(c => r[c.id] && r[c.id].k); };
   function nextStep(c) {
@@ -915,8 +971,8 @@
       ...(f ? [['recall', 'Retenir', recallOk(c.id) ? 'Formules sues · réciter à nouveau' : `Réciter les ${rc} formules de tête`, recallOk(c.id)]] : []),
       ['valid', 'Valider', vd ? `Validé le ${vd.d.slice(8)}/${vd.d.slice(5, 7)} · ${vd.ok}/5 · retenter` : '5 questions chronométrées · 4 justes', !!vd],
     ];
-    $('scr-chapter').innerHTML = `<button class="ghost-btn back-btn" id="c-back">${ICON.back}Chapitres</button>
-      <div class="box chead"${fam(c.id)}><p class="rl-k"><span class="famt">${famName(c.id)}</span> · ${FREQ[c.freq]} au TAGE MAGE · fiches ${c.fiches}</p><h2 class="t">${c.name}</h2>
+    $('scr-chapter').innerHTML = `<button class="ghost-btn back-btn" id="c-back">${ICON.back}${EPREUVES[c.ep].short}</button>
+      <div class="box chead"${fam(c.id)}><p class="rl-k"><span class="famt">${EPREUVES[c.ep].short} · ${famName(c.id)}</span> · ${FREQ[c.freq]} au TAGE MAGE · fiches ${c.fiches}</p><h2 class="t">${c.name}</h2>
         <div class="mbar"><div style="width:${Math.round((st.m ?? 0) * 100)}%"></div></div><p class="sub small">${st.text}</p>
         <button class="go" id="c-next"><small>Prochaine étape</small>${nx.t}</button><p class="sub small center">${nx.s}</p></div>
       <div class="box psteps">${steps.map(([id, t, s, done], i) => `<button class="pstep${done ? ' done' : ''}" data-step="${id}"><span class="ic">${done ? ICON.check : i + 1}</span><span><b>${t}</b><small>${s}</small></span>${ICON.chev}</button>`).join('')}
@@ -924,7 +980,7 @@
         <label class="tgl"><input type="checkbox" id="c-chrono"${S.prefs.chrono ? ' checked' : ''}><span class="tgl-s" aria-hidden="true"></span><span><b>Chrono par question</b><small>45 à 90 s selon la difficulté</small></span></label></div>
       <div class="box"><p class="eyebrow">Notions</p><p class="sub small">Touche une notion pour 6 questions ciblées, de plus en plus dures.</p><div class="nlist">${notions}</div></div>
       ${tips.length ? `<details class="box tipsfold"><summary><span>Astuces du chapitre · ${tips.length}</span>${ICON.down}</summary>${tips.map(tipCard).join('')}</details>` : ''}`;
-    $('c-back').onclick = () => go('chap');
+    $('c-back').onclick = () => go('sub');
     $('c-next').onclick = nx.go;
     const act = { fiche: () => openFiche(c.id), recall: () => startRecall(c.id), valid: () => startValid(c.id), prac: () => startPractice(c.id) };
     $('scr-chapter').querySelectorAll('[data-step]').forEach(b => { b.onclick = act[b.dataset.step]; });
@@ -1014,16 +1070,17 @@
     $('rc-ko').onclick = () => mark(false);
   }
   // ---------- Réflexes : le par-cœur (carrés, cubes, tables, alphabet), le sprint et les astuces ----------
-  const REFL = [['sq', 'Carrés', 'de 1 à 25, dans les deux sens'], ['cu', 'Cubes', 'de 1 à 20, dans les deux sens'], ['tb', 'Tables', 'de 2 à 9'], ['ab', 'Alphabet', 'A = 1 … Z = 26'],
-    ['rc', 'Carré ou cube ?', 'Les reconnaître d\'un coup d\'œil, pour les suites en logique'], ['dv', 'Divisible par ?', 'Les critères de 2 à 25 : simplifier et éliminer des réponses'],
-    ['py', 'Triplets de Pythagore', 'Les 5 du manuel et leurs multiples : 3-4-5, 5-12-13…']];
+  // [id, nom, détail, sous-épreuves où le réflexe sert]
+  const REFL = [['sq', 'Carrés', 'de 1 à 25, dans les deux sens', 'Calcul · Logique'], ['cu', 'Cubes', 'de 1 à 20, dans les deux sens', 'Calcul · Logique'], ['tb', 'Tables', 'de 2 à 9', 'Calcul · Conditions min.'],
+    ['ab', 'Alphabet', 'A = 1 … Z = 26', 'Logique · Raisonnement'], ['rc', 'Carré ou cube ?', 'Les reconnaître d\'un coup d\'œil dans une suite', 'Logique'],
+    ['dv', 'Divisible par ?', 'Les critères de 2 à 25 : simplifier et éliminer des réponses', 'Calcul · Conditions min.'], ['py', 'Triplets de Pythagore', 'Les 5 du manuel et leurs multiples : 3-4-5, 5-12-13…', 'Calcul']];
   function renderRefl() {
     const sum = window.AMmental ? window.AMmental.summary() : {}, good = G.TIPS.filter(t => tipStatus(t)[0] === 'good').length;
-    $('scr-refl').innerHTML = `<div><h2 class="t">Réflexes</h2><p class="sub">Le par-cœur qui fait gagner des secondes à chaque question.</p></div>
+    $('scr-refl').innerHTML = `<div><h2 class="t">Réflexes</h2><p class="sub">Le par-cœur qui fait gagner des secondes. Chaque réflexe indique les sous-épreuves où il sert.</p></div>
       <button class="mode primary" id="x-sprint"><b>Sprint mélangé</b><span>3 min chrono · tous les automatismes${S.sprints.best ? ` · record ${S.sprints.best}` : ''}</span></button>
-      <div class="rgrid">${REFL.map(([id, name, sub]) => {
+      <div class="rgrid">${REFL.map(([id, name, sub, use]) => {
         const s = sum[id] || { ok: 0, total: 1 }, p = Math.round(100 * s.ok / s.total);
-        return `<button class="rcard${id === 'rc' || id === 'dv' || id === 'py' ? ' wide' : ''}" data-refl="${id}"><b>${name}</b><span>${sub}</span><span class="mbar" aria-hidden="true"><span style="width:${p}%"></span></span><small>${s.ok}/${s.total} sus par cœur</small></button>`;
+        return `<button class="rcard${id === 'rc' || id === 'dv' || id === 'py' ? ' wide' : ''}" data-refl="${id}"><span class="rtag">${use}</span><b>${name}</b><span>${sub}</span><span class="mbar" aria-hidden="true"><span style="width:${p}%"></span></span><small>${s.ok}/${s.total} sus par cœur</small></button>`;
       }).join('')}</div>
       <button class="row-link" id="x-tips"><span class="rl-t">Astuces</span><span class="rl-s">${good} maîtrisée${good > 1 ? 's' : ''} sur ${G.TIPS.length} · à lire ou à réviser en cartes</span>${ICON.chev}</button>`;
     $('x-sprint').onclick = startSprint;
@@ -1055,34 +1112,34 @@
   // erreurs des 30 derniers jours, par cause
   function errBox() {
     const since = dayKey(-30);
-    const recent = S.errs.filter(e => e[0] >= since && typeEp(e[1]) === EP());
+    const recent = S.errs.filter(e => e[0] >= since && progHas(typeEp(e[1])));
     if (!recent.length) return '';
     const by = {}; recent.forEach(e => { by[e[2]] = (by[e[2]] || 0) + 1; });
     const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<tr><td>${G.CAUSES[c] || 'Erreur de calcul probable'}</td><td class="num">${n}</td></tr>`).join('');
     return `<div class="box"><p class="eyebrow">Tes erreurs sur 30 jours</p><table class="tbl"><tbody>${rows}</tbody></table></div>`;
   }
   function recordsBox() {
-    const ex = epExams(), full = CFG().exam.n === 15, best = ex.length ? (full ? `${Math.max(...ex.map(x => x.score))}/60` : `${Math.max(...ex.map(x => x.ok))}/${CFG().exam.n}`) : null;
-    const hist = ex.slice(-5).reverse().map(x => `<tr><td>${x.d.slice(8)}/${x.d.slice(5, 7)}</td><td class="num"><b>${full ? x.score : x.ok}</b>/${full ? 60 : x.n}</td><td class="num sub">${x.ok}/${x.n || 15} justes</td></tr>`).join('');
+    const ex = S.exams, all = readyAll();
+    const hist = ex.slice(-6).reverse().map(x => { const n = x.n || 15, full = n === 15; return `<tr><td>${x.d.slice(8)}/${x.d.slice(5, 7)}</td><td>${EPREUVES[x.ep || 'calc'].short}</td><td class="num"><b>${full ? x.score : x.ok}</b>/${full ? 60 : n}</td><td class="num sub">${x.ok}/${n} justes</td></tr>`; }).join('');
     return `<div class="box"><p class="eyebrow">Tes chiffres</p><div class="stat-row stat-grid">
         <div class="stat"><small>Série en cours</small><b>${streakNow()} j</b></div>
         <div class="stat"><small>Meilleure série</small><b>${S.streak.best || 0} j</b></div>
-        <div class="stat"><small>Épreuve blanche</small><b>${best === null ? '–' : best}</b></div>
+        <div class="stat"><small>Épreuves blanches</small><b>${ex.length}</b></div>
         <div class="stat"><small>Record au sprint</small><b>${S.sprints.best || '–'}</b></div>
         <div class="stat"><small>Questions faites</small><b>${S.total}</b></div>
-        <div class="stat"><small>Chapitres validés</small><b>${ready().filter(c => S.valid[c.id]).length}/${ready().length}</b></div></div>
+        <div class="stat"><small>Chapitres validés</small><b>${all.filter(c => S.valid[c.id]).length}/${all.length}</b></div></div>
       ${hist ? `<p class="sub small" style="margin-top:10px">Dernières épreuves blanches</p><table class="tbl"><tbody>${hist}</tbody></table>` : '<p class="sub small" style="margin-top:8px">Fais une épreuve blanche depuis Chapitres pour te mesurer en conditions réelles.</p>'}</div>`;
   }
   // notions à retravailler : vues mais fragiles, triées par erreurs récentes
   function weakBox() {
-    const list = Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && typeEp(t) === EP() && s.box <= 1)
+    const list = Object.entries(S.sr).filter(([t, s]) => G.TYPES[t] && progHas(typeEp(t)) && s.box <= 1)
       .map(([t, s]) => ({ t, err: recentErrors(t, 5), m: typeMastery(t) ?? 0 })).sort((a, b) => b.err - a.err || a.m - b.m).slice(0, 8);
     if (!list.length) return '';
-    return `<div class="box"><p class="eyebrow">À retravailler</p>${list.map(x => `<div class="prio-row"><div class="prio-t"><b>${G.TYPES[x.t].label}</b><span>${chapOf(G.TYPES[x.t].chap).name} · ${x.err ? `${plural(x.err, 'erreur')} sur les 5 dernières` : `maîtrise ${Math.round(x.m * 100)} %`}</span></div><button class="btn2 prio-go" data-focus="${x.t}">Travailler</button></div>`).join('')}</div>`;
+    return `<div class="box"><p class="eyebrow">À retravailler</p>${list.map(x => `<div class="prio-row"><div class="prio-t"><b>${G.TYPES[x.t].label}</b><span>${EPREUVES[typeEp(x.t)].short} · ${chapOf(G.TYPES[x.t].chap).name} · ${x.err ? `${plural(x.err, 'erreur')} sur les 5 dernières` : `maîtrise ${Math.round(x.m * 100)} %`}</span></div><button class="btn2 prio-go" data-focus="${x.t}">Travailler</button></div>`).join('')}</div>`;
   }
   // détail par notion, replié par chapitre
   function notionsBox() {
-    const groups = ready().map(c => {
+    const groups = progChaps().map(c => {
       const rows = G.typesOf(c.id).map(t => {
         const h = S.stats[t] || [], s = S.sr[t], [k, l] = NOTION_STATUS(s ? s.box : undefined), last = h.slice(-10);
         return `<tr><td>${G.TYPES[t].label}</td><td class="num"><span class="pill ${k}">${l}</span></td><td class="num">${last.length ? Math.round(100 * last.filter(r => r[0]).length / last.length) + ' %' : '–'}</td><td class="num">${last.length ? Math.round(avg(last.map(r => r[1]))) + ' s' : '–'}</td></tr>`;
@@ -1179,12 +1236,29 @@
     };
   }
   const PROG_VIEWS = [['all', 'Résumé'], ['notions', 'Notions'], ['errs', 'Erreurs']];
-  let progView = 'all';
+  let progView = 'all', progEp = 'all';
+  const progHas = e => OPEN.includes(e) && (progEp === 'all' || progEp === e);
+  const progChaps = () => readyAll().filter(c => progHas(c.ep));
+  // point fort et point faible d'une sous-épreuve : ses chapitres déjà évalués
+  function forces(e) {
+    const ev = G.CHAPTERS.filter(c => c.ep === e && c.ready && chapMastery(c.id) !== null).sort((x, y) => chapMastery(y.id) - chapMastery(x.id));
+    if (ev.length < 2) return ev.length ? `1 chapitre évalué : ${ev[0].name}` : 'Pas encore assez de questions pour comparer tes chapitres';
+    return `Point fort : ${ev[0].name} · à travailler : ${ev[ev.length - 1].name}`;
+  }
+  function subsBox() {
+    return `<div class="box"><p class="eyebrow">Par sous-épreuve</p>${DIMS.map(d => `<p class="dim-l">${d.name}</p>` + d.subs.map(e => {
+      const E = EPREUVES[e];
+      if (!isOpen(e)) return `<div class="subrow soon"><span class="sr-t"><b>${E.name}</b><small>Bientôt</small></span></div>`;
+      const v = estimate(e), mine = S.exams.filter(x => (x.ep || 'calc') === e), full = E.exam.n === 15;
+      const best = mine.length ? ` · record à l'épreuve blanche ${full ? `${Math.max(...mine.map(x => x.score))}/60` : `${Math.max(...mine.map(x => x.ok))}/${E.exam.n}`}` : '';
+      return `<button class="subrow" data-sub="${e}"><span class="sr-t"><b>${E.name} <em>${estTxt(v, e)}</em></b><small>${forces(e)}${best}</small></span>${marches(v, RAIS(e) ? null : 3)}${ICON.chev}</button>`;
+    }).join('')).join('')}</div>`;
+  }
   function renderProg() {
-    const est = estimate(), k = streakNow();
-    const chapRows = ready().map(c => {
+    const k = streakNow();
+    const chapRows = progChaps().map(c => {
       const h = S.chaps[c.id] || [], m = chapMastery(c.id), ts = G.typesOf(c.id), ok = ts.filter(t => (S.sr[t] || {}).box >= 4).length;
-      return `<tr><td><i class="cdot"${fam(c.id)}></i>${c.name}<span class="sub small block">${ok}/${ts.length} notions maîtrisées</span></td><td class="num">${m === null ? '–' : Math.round(m * 100) + ' %'}</td><td class="num">${h.length}</td><td class="num">${h.length ? Math.round(avg(h.slice(-15).map(r => r[1]))) + ' s' : '–'}</td></tr>`;
+      return `<tr><td><i class="cdot"${fam(c.id)}></i>${c.name}<span class="sub small block">${progEp === 'all' ? `${EPREUVES[c.ep].short} · ` : ''}${ok}/${ts.length} notions maîtrisées</span></td><td class="num">${m === null ? '–' : Math.round(m * 100) + ' %'}</td><td class="num">${h.length}</td><td class="num">${h.length ? Math.round(avg(h.slice(-15).map(r => r[1]))) + ' s' : '–'}</td></tr>`;
     }).join('');
     const autoRows = Object.entries(G.AUTO).map(([id, a]) => {
       const st = S.auto[id], b = st ? st.box : -1;
@@ -1193,26 +1267,25 @@
     }).join('');
     const view = PROG_VIEWS.some(([id]) => id === progView) ? progView : 'all';
     const body = {
-      all: `${RAIS() ? `<div class="box"><div class="est"><span class="v">${estTxt(est)}</span><span class="l">maîtrise estimée ${CFG().of}</span></div>${marches(est, null, true)}<div class="marches-l"><span>${stepsDone(est)} marche${stepsDone(est) > 1 ? 's' : ''} sur 6</span></div>
-        <p class="sub small">Calculée sur tes 15 dernières questions de chaque chapitre, pondérée par leur fréquence au TAGE MAGE. Les énigmes valent 3 à 5 questions sur les 15 du sous-test.</p></div>`
-        : `<div class="box"><div class="est"><span class="v">${est}</span><span class="u">/60</span><span class="l">note estimée en calcul</span></div>${gauge(est)}</div>
-      <div class="box"><p class="eyebrow">Évolution</p>${chart()}</div>`}
+      all: `${subsBox()}
+      ${OPEN.includes('calc') ? `<div class="box"><p class="eyebrow">Évolution · note de calcul</p>${chart()}</div>` : ''}
       ${recordsBox()}
       ${syncBox()}
       <div class="reset" id="p-reset"><button class="ghost-btn" id="p-reset-ask">Réinitialiser ma progression TAGE MAGE</button></div>`,
       notions: `<div class="box"><p class="eyebrow">Par chapitre</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Chapitre</th><th class="num">Maîtrise</th><th class="num">Faites</th><th class="num">Temps</th></tr></thead><tbody>${chapRows}</tbody></table></div>
         <p class="sub small">Maîtrise sur les 15 dernières questions : juste en moins de 90 s = 1 point, juste mais lent = 0,6.</p></div>
       ${notionsBox()}
-      ${!CFG().warm ? '' : `<div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>`}
-      <p class="sub small center">${plural(Object.keys(S.sr).length, 'notion')} suivie${Object.keys(S.sr).length > 1 ? 's' : ''}, ${dueNotions().length} à réviser aujourd'hui.</p>`,
+      ${!(progEp === 'all' || progEp === 'calc') ? '' : `<div class="box"><p class="eyebrow">Automatismes</p><table class="tbl"><tbody>${autoRows}</tbody></table></div>`}
+      <p class="sub small center">${plural(Object.keys(S.sr).length, 'notion')} suivie${Object.keys(S.sr).length > 1 ? 's' : ''}, ${dueNotions(0, true).length} à réviser aujourd'hui.</p>`,
       errs: (weakBox() + errBox()) || '<div class="box"><p class="sub">Aucune erreur enregistrée pour l\'instant. Tes notions fragiles et les causes de tes erreurs apparaîtront ici.</p></div>',
     }[view];
     $('scr-prog').innerHTML = `
       <div><h2 class="t">Progrès</h2></div>
-      ${epSeg()}
       <div class="seg seg3" role="tablist" aria-label="Vues">${PROG_VIEWS.map(([id, l]) => `<button role="tab" data-pv="${id}" aria-selected="${id === view}">${l}</button>`).join('')}</div>
+      ${view !== 'all' && OPEN.length > 1 ? `<div class="fchips" role="group" aria-label="Filtrer par sous-épreuve">${[['all', 'Toutes'], ...OPEN.map(e => [e, EPREUVES[e].short])].map(([id, l]) => `<button data-pe="${id}" aria-pressed="${progEp === id}">${l}</button>`).join('')}</div>` : ''}
       ${body}`;
-    bindEp($('scr-prog'), renderProg);
+    $('scr-prog').querySelectorAll('[data-pe]').forEach(b => { b.onclick = () => { progEp = b.dataset.pe; renderProg(); }; });
+    $('scr-prog').querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => openSub(b.dataset.sub); });
     $('scr-prog').querySelectorAll('[data-pv]').forEach(b => { b.onclick = () => { progView = b.dataset.pv; renderProg(); window.scrollTo(0, 0); }; });
     $('scr-prog').querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
     if ($('sy-exp')) bindSync();

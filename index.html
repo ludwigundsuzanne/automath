@@ -17,6 +17,13 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- Écran de lancement : décidé avant tout le reste, pour ne jamais montrer l'appli puis la recouvrir -->
+<div id="splash" hidden aria-hidden="true"></div>
+<script>(function () { try {
+  if (!/^#lancement\d+$/.test(location.hash) && (sessionStorage.getItem('tageup.lancement') || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  sessionStorage.setItem('tageup.lancement', '1');
+  document.getElementById('splash').hidden = false; document.documentElement.classList.add('splashing');
+} catch (e) {} })();</script>
 <div class="app">
   <!-- Barre d'onglets en bas, sous le pouce ; masquée pendant les exercices -->
   <nav class="tabbar" id="hdr" aria-label="Navigation">
@@ -267,6 +274,8 @@
   </div>
 </dialog>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" async></script>
+<script src="js/splash.js"></script>
 <script src="js/mental.js"></script>
 <script src="js/rais.js"></script>
 <script src="js/gen.js"></script>

@@ -781,3 +781,10 @@ button.subcard { cursor: pointer; transition: border-color .2s ease-out; }
 /* mode sombre : le mage dans sa tuile blanche (charte, « fonds chargés »), pour garder le contraste du bleu Mage */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.mage { background: #FFFFFF; border-radius: 22%; padding: 3px; } }
 :root[data-theme="dark"] img.mage { background: #FFFFFF; border-radius: 22%; padding: 3px; }
+
+/* ===== Écran de lancement ===== */
+#splash { position: fixed; inset: 0; z-index: 1000; background: #050834; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#splash .splash-scene { width: 100%; height: 100%; max-width: 560px; display: block; overflow: visible; visibility: hidden; }
+#splash.splash-ready .splash-scene { visibility: visible; }
+#splash.splash-out { opacity: 0; transition: opacity .24s ease-out; }
+html.splashing, html.splashing body { overflow: hidden; }
